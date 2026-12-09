@@ -2,6 +2,8 @@
 import { useTheme } from "vuetify";
 import { RouterView, useRoute } from "vue-router";
 import { computed, onMounted, watchEffect } from "vue";
+import Flocons from "./components/shared/Flocons.vue";
+import { estPeriodeNoel } from "./core/saison";
 
 const theme = useTheme();
 const route = useRoute();
@@ -34,6 +36,9 @@ const layout = computed(() => {
     }
     return "div";
 });
+
+// Évalué une fois au chargement : suffit pour une PWA rouverte chaque jour
+const afficherFlocons = estPeriodeNoel();
 </script>
 
 <template>
@@ -47,6 +52,7 @@ const layout = computed(() => {
                 </RouterView>
             </component>
         </v-theme-provider>
+        <Flocons v-if="afficherFlocons" />
     </v-app>
 </template>
 
