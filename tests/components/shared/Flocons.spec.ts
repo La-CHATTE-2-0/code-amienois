@@ -46,9 +46,10 @@ describe("Flocons", () => {
     });
 
     it("pose un canvas décoratif, ignoré des lecteurs d'écran et de l'impression", () => {
-        const canvas = monter().find("canvas");
-        expect(canvas.attributes("aria-hidden")).toBe("true");
-        expect(canvas.classes()).toContain("d-print-none");
+        const conteneur = monter().find(".flocons");
+        expect(conteneur.attributes("aria-hidden")).toBe("true");
+        expect(conteneur.classes()).toContain("d-print-none");
+        expect(conteneur.find("canvas").exists()).toBe(true);
     });
 
     it("dessine les flocons à chaque image", () => {

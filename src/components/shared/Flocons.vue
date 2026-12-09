@@ -82,7 +82,10 @@ onBeforeUnmount(() => arreter?.());
 </script>
 
 <template>
-    <canvas ref="canvas" class="flocons d-print-none" aria-hidden="true" />
+    <!-- aria-hidden sur le conteneur : la règle d'accessibilité le refuse sur un canvas -->
+    <div class="flocons d-print-none" aria-hidden="true">
+        <canvas ref="canvas" />
+    </div>
 </template>
 
 <style scoped>
@@ -91,5 +94,9 @@ onBeforeUnmount(() => arreter?.());
     inset: 0;
     pointer-events: none;
     z-index: 2000;
+}
+
+.flocons canvas {
+    display: block;
 }
 </style>
