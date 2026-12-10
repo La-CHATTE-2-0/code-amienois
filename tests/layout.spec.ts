@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h } from "vue";
 import { flushPromises, mount } from "@vue/test-utils";
 import { VApp } from "vuetify/components";
@@ -28,6 +28,31 @@ describe("MainLayout", () => {
         await wrapper.get(".skip-link").trigger("click");
         expect(document.activeElement?.id).toBe("contenu");
         wrapper.unmount();
+    });
+
+    describe("neige au sol", () => {
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        const monterLe = async (date: Date) => {
+            vi.useFakeTimers({ toFake: ["Date"] });
+            vi.setSystemTime(date);
+            return (await mountWithRouter(inApp(MainLayout), { attachTo: document.body })).wrapper;
+        };
+
+        it("couvre le pied de page pendant les fêtes", async () => {
+            const wrapper = await monterLe(new Date(2026, 11, 24, 12));
+            expect(wrapper.find(".app-footer--neige .neige-au-sol").exists()).toBe(true);
+            wrapper.unmount();
+        });
+
+        it("disparaît le reste de l'année", async () => {
+            const wrapper = await monterLe(new Date(2026, 6, 14, 12));
+            expect(wrapper.find(".neige-au-sol").exists()).toBe(false);
+            expect(wrapper.find(".app-footer--neige").exists()).toBe(false);
+            wrapper.unmount();
+        });
     });
 });
 
@@ -83,6 +108,20 @@ describe("App", () => {
         expect(localStorage.getItem("theme")).toBe("dark");
         expect(document.documentElement.style.colorScheme).toBe("dark");
         wrapper.unmount();
+    });
+
+    it("accroche la guirlande pendant les fêtes seulement", async () => {
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(new Date(2026, 11, 24, 12));
+        const noel = await mountApp("/");
+        expect(noel.find(".guirlande").exists()).toBe(true);
+        noel.unmount();
+
+        vi.setSystemTime(new Date(2026, 6, 14, 12));
+        const ete = await mountApp("/");
+        expect(ete.find(".guirlande").exists()).toBe(false);
+        ete.unmount();
+        vi.useRealTimers();
     });
 
     it("affiche la page d'erreur sur une route inconnue", async () => {

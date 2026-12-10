@@ -2,6 +2,11 @@
 import AppHeader from "../components/shared/AppHeader.vue";
 import { version } from "../version";
 import pages from "../core/page";
+import NeigeAuSol from "../components/shared/NeigeAuSol.vue";
+import { estPeriodeNoel } from "../core/saison";
+
+// Évalué une fois au chargement, comme les flocons
+const neige = estPeriodeNoel();
 
 const footerLinks = [
     {
@@ -35,7 +40,8 @@ function skipToContent() {
     <v-main id="contenu" class="main-content" tabindex="-1">
         <slot></slot>
     </v-main>
-    <v-footer class="app-footer d-print-none">
+    <v-footer class="app-footer d-print-none" :class="{ 'app-footer--neige': neige }">
+        <NeigeAuSol v-if="neige" />
         <nav class="app-footer__links" aria-label="Liens externes">
             <v-btn
                 v-for="link in footerLinks"
@@ -60,9 +66,22 @@ function skipToContent() {
 
 <style scoped>
 .app-footer {
+    position: relative;
     flex-direction: column;
     gap: 4px;
     padding-block: 16px;
+}
+
+/* Place réservée à la congère, sous les liens */
+.app-footer--neige {
+    --neige-hauteur: 44px;
+    padding-bottom: calc(var(--neige-hauteur) + 4px);
+}
+
+@media (max-width: 599px) {
+    .app-footer--neige {
+        --neige-hauteur: 30px;
+    }
 }
 
 .app-footer__links {
