@@ -3,6 +3,7 @@ import { useTheme } from "vuetify";
 import { RouterView, useRoute } from "vue-router";
 import { computed, onMounted, watchEffect } from "vue";
 import Flocons from "./components/shared/Flocons.vue";
+import Guirlande from "./components/shared/Guirlande.vue";
 import { estPeriodeNoel } from "./core/saison";
 
 const theme = useTheme();
@@ -52,7 +53,10 @@ const afficherFlocons = estPeriodeNoel();
                 </RouterView>
             </component>
         </v-theme-provider>
-        <Flocons v-if="afficherFlocons" />
+        <template v-if="afficherFlocons">
+            <Guirlande />
+            <Flocons />
+        </template>
     </v-app>
 </template>
 
