@@ -568,15 +568,15 @@
   {
     "city": "Paris",
     "frequency": "Hebdomadaire - tous les mardis",
-    "description": "Généralement before dans un restaurant. Contact ALF.",
+    "description": "Apéral à 19 h 30, bar entièrement privatisé pour l'ALF. Tarifs préférentiels, valables toute la semaine pour les adhérents sur présentation du pass navigALF. Pas de minimum de carte bleue. Accès : métro 4 ou 10, RER B ou C. Généralement before au restaurant Noich, à 8 minutes à pied : contacter l'ALF.",
     "places": [
       {
-        "name": "IPN",
+        "name": "Little Big Bear",
         "latlong": [
-          48.844165,
-          2.349378
+          48.849551,
+          2.340231
         ],
-        "address": "23 Rue Mouffetard, 75005 Paris"
+        "address": "45 rue Monsieur le Prince, 75006 Paris"
       }
     ],
     "contactUrl": "https://www.facebook.com/groups/470992433002833",

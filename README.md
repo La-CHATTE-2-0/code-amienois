@@ -153,9 +153,9 @@ tests/
 3. Ajouter la réécriture correspondante dans [`staticwebapp.config.json`](staticwebapp.config.json). Le build affiche un avertissement si elle manque.
 4. Si besoin, ajouter l'entrée au menu dans [`AppHeader.vue`](src/components/shared/AppHeader.vue).
 
-### Ajouter un apéral
+### Ajouter ou modifier un apéral
 
-Compléter [`public/data/aperals.json`](public/data/aperals.json) : ville, fréquence, jours, lieux (`latlong` pour apparaître sur la carte) et couleur de statut (`green` actif, `orange` irrégulier, `red` inactif).
+Compléter [`public/data/aperals.json`](public/data/aperals.json) : ville, fréquence, jours, lieux (`latlong` pour apparaître sur la carte) et couleur de statut (`green` actif, `orange` irrégulier, `red` inactif). La marche à suivre, coordonnées GPS comprises, est détaillée dans [`AGENTS.md`](AGENTS.md#mettre-à-jour-un-apéral).
 
 ### Ajouter une question au quiz
 
