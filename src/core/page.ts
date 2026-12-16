@@ -84,6 +84,11 @@ const pages = {
         url: '/codex',
         description: 'Le codex amiénois : particularités et anecdotes de la faluche à Amiens.'
     },
+    ordres: {
+        name: 'Ordres',
+        url: '/ordres',
+        description: 'Les ordres faluchards : Grelot, Buffalos, ODT, Bisounours et Charlottes, leurs serments, leurs insignes et leurs règles.'
+    },
     homme_bouee: {
         name: 'L\'Homme à la Bouée',
         url: '/homme-bouee',

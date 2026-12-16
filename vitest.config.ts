@@ -12,6 +12,8 @@ export default defineConfig({
     include: ['tests/**/*.spec.ts'],
     setupFiles: ['tests/setup.ts'],
     restoreMocks: true,
+    // Certains tests chargent toute l'application : 5 s ne suffisent pas quand la suite tourne en parallèle
+    testTimeout: 60_000,
     // Vuetify importe ses propres feuilles de style : Vite doit les traiter lui-même
     server: { deps: { inline: ['vuetify'] } },
     coverage: {

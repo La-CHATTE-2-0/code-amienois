@@ -65,6 +65,10 @@
             "rewrite": "/codex/index.html"
         },
         {
+            "route": "/ordres",
+            "rewrite": "/ordres/index.html"
+        },
+        {
             "route": "/homme-bouee",
             "rewrite": "/homme-bouee/index.html"
         },

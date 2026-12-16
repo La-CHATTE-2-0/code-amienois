@@ -110,6 +110,12 @@ const routes = [
         meta: { layout: "Main" },
     },
     {
+        path: pages.ordres.url,
+        name: pages.ordres.name,
+        component: () => import("../pages/vie/Ordres.vue"),
+        meta: { layout: "Main" },
+    },
+    {
         path: pages.homme_bouee.url,
         name: pages.homme_bouee.name,
         component: () => import("../pages/vie/HommeBouee.vue"),
