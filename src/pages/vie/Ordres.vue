@@ -75,6 +75,61 @@
                     </p>
                 </div>
             </section>
+
+            <section id="odt" class="ordre">
+                <img
+                    class="ordre-ruban"
+                    src="/images/ordres/odt.webp"
+                    alt="Ruban tartan rouge à carreaux écossais, brodé des lettres dorées ODT"
+                    width="500"
+                    height="100"
+                    loading="lazy"
+                />
+
+                <h2>L’ordre des Tocards</h2>
+                <p class="ordre-serment">
+                    L’ODT porte bien son nom : il rassemble ceux qui assument
+                    d’être de véritables tocards.
+                </p>
+                <p class="mt-4">
+                    On y croise les adeptes de l’absurde et les habitués des
+                    boulettes dans la vie quotidienne.
+                </p>
+
+                <h3>Faire ses preuves</h3>
+                <p>
+                    Tout faluchard qui veut entrer dans l’ordre raconte des
+                    anecdotes prouvant qu’il en est digne.
+                </p>
+
+                <h3>Le ruban tartan</h3>
+                <p>
+                    Les membres se reconnaissent à leur ruban tartan, à carreaux
+                    écossais, qui porte les lettres «&nbsp;ODT&nbsp;».
+                </p>
+            </section>
+
+            <section id="bisounours" class="ordre">
+                <img
+                    class="ordre-ruban"
+                    src="/images/ordres/bisounours.webp"
+                    alt="Nounours doré posé sur un ruban arc-en-ciel"
+                    width="1120"
+                    height="340"
+                    loading="lazy"
+                />
+
+                <h2>L’ordre des Bisounours</h2>
+                <p class="ordre-serment">
+                    Les amoureux des câlins, incapables d’en refuser un seul.
+                </p>
+                <p class="mt-4">
+                    C’est l’ordre de la tendresse et de l’amour, à en vomir. Pas
+                    besoin d’en dire plus sur les conditions pour en faire
+                    partie. On reconnaît ses membres à leur nounours, porté sur
+                    un ruban arc-en-ciel.
+                </p>
+            </section>
         </article>
     </v-container>
 </template>
@@ -106,6 +161,15 @@
     aspect-ratio: 4 / 5;
     object-fit: cover;
     margin: 0 auto 1.5rem;
+}
+
+/* Ruban horizontal, posé en travers au-dessus du titre */
+.ordre-ruban {
+    display: block;
+    width: 100%;
+    max-width: 560px;
+    height: auto;
+    margin-bottom: 1.5rem;
 }
 
 .ordre-grelot {
