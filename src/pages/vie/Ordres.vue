@@ -1,6 +1,32 @@
+<script setup lang="ts">
+const ordres = [
+    { id: "grelot", nom: "Grelot" },
+    { id: "buffalos", nom: "Buffalos" },
+    { id: "odt", nom: "Tocards (ODT)" },
+    { id: "bisounours", nom: "Bisounours" },
+    { id: "charlottes", nom: "Charlottes" },
+];
+
+function allerA(id: string) {
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+}
+</script>
+
 <template>
     <v-container>
         <article data-fal-article class="ordres">
+            <nav class="ordres-sommaire d-print-none" aria-label="Ordres présentés">
+                <v-chip
+                    v-for="ordre in ordres"
+                    :key="ordre.id"
+                    :href="`#${ordre.id}`"
+                    variant="outlined"
+                    @click.prevent="allerA(ordre.id)"
+                >
+                    {{ ordre.nom }}
+                </v-chip>
+            </nav>
+
             <section id="grelot" class="ordre">
                 <img
                     class="ordre-grelot"
@@ -44,91 +70,102 @@
 
             <section id="buffalos" class="ordre ordre--colonnes">
                 <img
-                    class="ordre-sou"
+                    class="ordre-image ordre-image--sou"
                     src="/images/ordres/buffalo.webp"
                     alt="Sou cuivré orné d’une tête de vache dorée, insigne des Buffalos"
                     width="500"
                     height="500"
                     loading="lazy"
                 />
-
                 <div>
                     <h2>L’ordre des Buffalos</h2>
                     <p class="ordre-serment">
-                        Les Buffalos ont promis de toujours boire de leur mauvaise
-                        main.
+                        Les Buffalos ont promis de toujours boire de leur
+                        mauvaise main.
                     </p>
-
-                    <h3>Le sou troué</h3>
-                    <p>
-                        Les Buffalos se distinguent par un sou troué orné d’une tête
-                        de vache. À Amiens, ils portent aussi trois cordelettes
-                        tressées, vert bouteille, orge et argent, au bout desquelles
-                        est fixée une mignonnette de l’alcool de leur intronisation.
-                    </p>
-
-                    <h3>Le pardon</h3>
                     <p>
                         Celui qui se trompe de main finit cul sec ce qu’il avait
-                        commencé, puis implore à genoux le pardon de Rabelais et de
-                        Bacchus.
+                        commencé, puis implore à genoux le pardon de Rabelais et
+                        de Bacchus.
+                    </p>
+                    <p>
+                        Les Buffalos se distinguent par un sou troué orné d’une
+                        tête de vache. À Amiens, ils portent aussi trois
+                        cordelettes tressées, vert bouteille, orge et argent, au
+                        bout desquelles est fixée une mignonnette de l’alcool de
+                        leur intronisation.
                     </p>
                 </div>
             </section>
 
-            <section id="odt" class="ordre">
+            <section id="odt" class="ordre ordre--colonnes">
                 <img
-                    class="ordre-ruban"
+                    class="ordre-image ordre-image--ruban"
                     src="/images/ordres/odt.webp"
                     alt="Ruban tartan rouge à carreaux écossais, brodé des lettres dorées ODT"
                     width="500"
                     height="100"
                     loading="lazy"
                 />
-
-                <h2>L’ordre des Tocards</h2>
-                <p class="ordre-serment">
-                    L’ODT porte bien son nom : il rassemble ceux qui assument
-                    d’être de véritables tocards.
-                </p>
-                <p class="mt-4">
-                    On y croise les adeptes de l’absurde et les habitués des
-                    boulettes dans la vie quotidienne.
-                </p>
-
-                <h3>Faire ses preuves</h3>
-                <p>
-                    Tout faluchard qui veut entrer dans l’ordre raconte des
-                    anecdotes prouvant qu’il en est digne.
-                </p>
-
-                <h3>Le ruban tartan</h3>
-                <p>
-                    Les membres se reconnaissent à leur ruban tartan, à carreaux
-                    écossais, qui porte les lettres «&nbsp;ODT&nbsp;».
-                </p>
+                <div>
+                    <h2>L’ordre des Tocards</h2>
+                    <p class="ordre-serment">
+                        L’ODT porte bien son nom : il rassemble ceux qui
+                        assument d’être de véritables tocards.
+                    </p>
+                    <p>
+                        On y croise les adeptes de l’absurde et les habitués des
+                        boulettes dans la vie quotidienne. Tout faluchard qui
+                        veut y entrer raconte des anecdotes prouvant qu’il en est
+                        digne.
+                    </p>
+                    <p>
+                        Les membres se reconnaissent à leur ruban tartan, à
+                        carreaux écossais, qui porte les lettres
+                        «&nbsp;ODT&nbsp;».
+                    </p>
+                </div>
             </section>
 
-            <section id="bisounours" class="ordre">
+            <section id="bisounours" class="ordre ordre--colonnes">
                 <img
-                    class="ordre-ruban"
+                    class="ordre-image ordre-image--ruban"
                     src="/images/ordres/bisounours.webp"
                     alt="Nounours doré posé sur un ruban arc-en-ciel"
                     width="1120"
                     height="340"
                     loading="lazy"
                 />
+                <div>
+                    <h2>L’ordre des Bisounours</h2>
+                    <p class="ordre-serment">
+                        Les amoureux des câlins, incapables d’en refuser un seul.
+                    </p>
+                    <p>
+                        C’est l’ordre de la tendresse et de l’amour, à en vomir.
+                        Pas besoin d’en dire plus sur les conditions pour en
+                        faire partie. On reconnaît ses membres à leur nounours,
+                        porté sur un ruban arc-en-ciel.
+                    </p>
+                </div>
+            </section>
 
-                <h2>L’ordre des Bisounours</h2>
-                <p class="ordre-serment">
-                    Les amoureux des câlins, incapables d’en refuser un seul.
-                </p>
-                <p class="mt-4">
-                    C’est l’ordre de la tendresse et de l’amour, à en vomir. Pas
-                    besoin d’en dire plus sur les conditions pour en faire
-                    partie. On reconnaît ses membres à leur nounours, porté sur
-                    un ruban arc-en-ciel.
-                </p>
+            <section id="charlottes" class="ordre ordre--colonnes">
+                <img
+                    class="ordre-image"
+                    src="/images/ordres/charlottes.webp"
+                    alt="Nœud de satin noir"
+                    width="800"
+                    height="548"
+                    loading="lazy"
+                />
+                <div>
+                    <h2>Les Charlottes</h2>
+                    <p class="ordre-serment">
+                        Des faluchardes qui portent un nœud noir pour marquer
+                        leur refus du potager.
+                    </p>
+                </div>
             </section>
         </article>
     </v-container>
@@ -140,7 +177,14 @@
     margin-inline: auto;
 }
 
-/* Contient l'image flottante */
+.ordres-sommaire {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 2rem;
+}
+
+/* flow-root : contient l'image flottante du grelot */
 .ordre {
     display: flow-root;
     scroll-margin-top: 80px;
@@ -153,44 +197,11 @@
     border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
 }
 
-.ordre-sou {
-    display: block;
-    width: 200px;
-    height: auto;
-    /* Rogne les marges transparentes du fichier */
-    aspect-ratio: 4 / 5;
-    object-fit: cover;
-    margin: 0 auto 1.5rem;
-}
-
-/* Ruban horizontal, posé en travers au-dessus du titre */
-.ordre-ruban {
-    display: block;
-    width: 100%;
-    max-width: 560px;
-    height: auto;
-    margin-bottom: 1.5rem;
-}
-
-.ordre-grelot {
-    display: block;
-    width: auto;
-    height: 300px;
-    margin: 0 auto 1.5rem;
-}
-
 .ordre h2 {
     margin-bottom: 1rem;
     font-size: 2rem;
     font-weight: 600;
     line-height: 1.2;
-}
-
-.ordre-serment {
-    padding-left: 16px;
-    border-left: 3px solid rgb(var(--v-theme-secondary));
-    font-size: 1.25rem;
-    line-height: 1.5;
 }
 
 .ordre h3 {
@@ -200,8 +211,47 @@
     font-weight: 600;
 }
 
-/* Le grelot pend à droite et le texte épouse la courbe de la cordelette */
+.ordre-serment {
+    padding-left: 16px;
+    border-left: 3px solid rgb(var(--v-theme-secondary));
+    font-size: 1.25rem;
+    line-height: 1.5;
+}
+
+.ordre-serment + p {
+    margin-top: 1.25rem;
+}
+
+/* Téléphone : image centrée au-dessus du titre */
+.ordre-grelot {
+    display: block;
+    width: auto;
+    height: 300px;
+    margin: 0 auto 1.5rem;
+}
+
+.ordre-image {
+    display: block;
+    width: 240px;
+    height: auto;
+    margin: 0 auto 1.5rem;
+}
+
+/* Rogne les marges transparentes du fichier */
+.ordre-image--sou {
+    width: 200px;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+}
+
+.ordre-image--ruban {
+    width: 100%;
+    max-width: 400px;
+}
+
+/* À partir de la tablette : l'image passe à droite, puis à gauche, d'un ordre à l'autre */
 @media (min-width: 600px) {
+    /* Le grelot pend à droite et le texte épouse la courbe de la cordelette */
     .ordre-grelot {
         float: right;
         height: 480px;
@@ -210,16 +260,34 @@
         shape-margin: 32px;
     }
 
-    /* Le sou passe à gauche, en alternance avec le grelot */
     .ordre--colonnes {
         display: grid;
-        grid-template-columns: auto minmax(0, 1fr);
-        column-gap: 40px;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+        column-gap: 48px;
         align-items: center;
     }
 
-    .ordre-sou {
+    .ordre--colonnes:nth-of-type(odd) {
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    }
+
+    .ordre--colonnes:nth-of-type(odd) > .ordre-image {
+        order: 1;
+    }
+
+    .ordre-image {
+        width: 100%;
         margin: 0;
+    }
+
+    .ordre-image--sou {
+        max-width: 280px;
+        margin-inline: auto;
+    }
+
+    /* Rubans posés de biais : ils occupent la hauteur de leur colonne */
+    .ordre-image--ruban {
+        transform: rotate(-8deg);
     }
 }
 
@@ -228,12 +296,8 @@
         height: 600px;
     }
 
-    .ordre-sou {
-        width: 280px;
-    }
-
     .ordre h2 {
-        font-size: 2.5rem;
+        font-size: 2.25rem;
     }
 }
 </style>
