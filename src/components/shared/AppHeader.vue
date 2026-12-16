@@ -3,6 +3,7 @@ import { useDisplay, useTheme } from "vuetify";
 import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import pages from "../../core/page";
+import { ICONE_GRELOT } from "../../core/icones";
 
 // Sur grand écran, le menu reste ouvert à côté du contenu
 const { lgAndUp } = useDisplay();
@@ -50,6 +51,7 @@ const sections = [
         items: [
             pageItem("mdi-lifebuoy", pages.homme_bouee),
             linkItem("mdi-cat", "La CHATTE 2.0", "https://linktr.ee/lachatte2.0"),
+            pageItem(ICONE_GRELOT, pages.ordres),
             pageItem("mdi-eiffel-tower", pages.folklore_francais),
             pageItem("mdi-earth", pages.folklore_etranger),
             pageItem("mdi-map", pages.aperals),
