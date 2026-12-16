@@ -3,7 +3,7 @@ import { useDisplay, useTheme } from "vuetify";
 import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import pages from "../../core/page";
-import { ICONE_GRELOT } from "../../core/icones";
+import { ICONE_GRELOT, ICONE_MARIE } from "../../core/icones";
 
 // Sur grand écran, le menu reste ouvert à côté du contenu
 const { lgAndUp } = useDisplay();
@@ -28,7 +28,7 @@ const sections = [
     {
         title: "Annexes",
         items: [
-            pageItem("mdi-chess-pawn", pages.monome),
+            pageItem(ICONE_MARIE, pages.monome),
             pageItem("mdi-book-open-page-variant-outline", pages.rabelais),
             pageItem("mdi-glass-wine", pages.bacchus),
             pageItem("mdi-glass-mug", pages.gambrinus),
