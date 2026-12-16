@@ -87,7 +87,7 @@ const pages = {
     ordres: {
         name: 'Ordres',
         url: '/ordres',
-        description: 'Les ordres faluchards.'
+        description: 'Les ordres faluchards : le Grelot et les Buffalos, leurs serments, leurs insignes et leurs sanctions.'
     },
     homme_bouee: {
         name: 'L\'Homme à la Bouée',
