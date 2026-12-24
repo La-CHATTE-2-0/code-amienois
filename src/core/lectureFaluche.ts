@@ -111,7 +111,7 @@ export const etapes: EtapeLecture[] = [
         lien: article(7),
         texte: ["Le tour se termine à l'arrière, là où il a commencé."],
         legende: [insigne("abeille", "Abeille", "Cursus parfait")],
-        vue: { chute: 0, angle: 264, elevation: 7, cadre: 0.13, cible: surLeCirculaire(264) },
+        vue: { chute: 0, angle: 238, elevation: 7, cadre: 0.17, cible: surLeCirculaire(238) },
         ajoute: ["Insignes_fin"],
     },
     {
