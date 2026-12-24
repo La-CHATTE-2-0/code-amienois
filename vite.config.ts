@@ -77,6 +77,12 @@ export default defineConfig({
         ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^v$/],
         // Tuiles de la carte des apérals : celles déjà vues restent disponibles hors ligne
         runtimeCaching: [
+          // Faluche 3D (plus de 2 Mo) : gardée hors ligne après la première visite de la page, pas pour tout le monde
+          {
+            urlPattern: /\/models\/.*\.glb$/,
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'modeles-3d', cacheableResponse: { statuses: [200] } },
+          },
           {
             urlPattern: /^https:\/\/tile\.openstreetmap\.org\//,
             handler: 'CacheFirst',
