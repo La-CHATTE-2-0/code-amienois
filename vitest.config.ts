@@ -6,6 +6,8 @@ import vuetify from 'vite-plugin-vuetify'
 export default defineConfig({
   // Les images (/images/…) sont servies depuis public/ : inutile de les résoudre comme des modules
   plugins: [vue({ template: { transformAssetUrls: false } }), vuetify({ autoImport: true })],
+  // Modèle 3D lu par les tests
+  assetsInclude: ["**/*.glb"],
   test: {
     environment: 'happy-dom',
     // Les tests vivent dans tests/, en miroir de l'arborescence de src/

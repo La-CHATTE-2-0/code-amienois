@@ -20,6 +20,12 @@ const routes = [
         meta: { layout: "Main" },
     },
     {
+        path: pages.lecture_faluche.url,
+        name: pages.lecture_faluche.name,
+        component: () => import("../pages/ressources/LectureFaluche.vue"),
+        meta: { layout: "Main" },
+    },
+    {
         path: pages.monome.url,
         name: pages.monome.name,
         component: () => import("../pages/annexes/Monome.vue"),

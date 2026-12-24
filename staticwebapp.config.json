@@ -5,6 +5,10 @@
             "rewrite": "/recap-spe/index.html"
         },
         {
+            "route": "/lecture-faluche",
+            "rewrite": "/lecture-faluche/index.html"
+        },
+        {
             "route": "/monome",
             "rewrite": "/monome/index.html"
         },
@@ -86,6 +90,7 @@
         "exclude": [
             "/data/*",
             "/images/*",
+            "/models/*",
             "/css/*",
             "/js/*",
             "/favicon.ico"

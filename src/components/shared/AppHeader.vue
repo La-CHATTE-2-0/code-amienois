@@ -21,6 +21,7 @@ const linkItem = (prependIcon: string, title: string, href: string) => ({ prepen
 const mainItems = [
     pageItem("mdi-book-outline", pages.code),
     pageItem("mdi-book-alert-outline", pages.recap_spe),
+    pageItem("mdi-rotate-3d-variant", pages.lecture_faluche),
     pageItem("mdi-head-question-outline", pages.revisions),
 ];
 
