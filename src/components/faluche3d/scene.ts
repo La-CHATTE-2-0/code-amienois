@@ -15,7 +15,7 @@ import {
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import type { EtapeLecture, Vue3D } from "../../core/lectureFaluche";
+import { type EtapeLecture, piecesRetirees, type Vue3D } from "../../core/lectureFaluche";
 import { Balancement, Ressort, type RubanLibre } from "./balancement";
 
 const CHAMP = 26;
@@ -24,8 +24,6 @@ const PAS = 1 / 120;
 /** Rubans qui pendent sous le circulaire, avec leur croix. */
 const RUBANS_LIBRES: Record<string, RubanLibre> = {
     Croix_violette: { accroche: [-0.094, 0.035, 0.022], longueur: 0.087 },
-    Croix_valenciennes: { accroche: [0.075, 0.035, -0.067], longueur: 0.073 },
-    Croix_saint_quentin: { accroche: [0.042, 0.035, -0.095], longueur: 0.069 },
 };
 
 interface Piece {
@@ -128,6 +126,10 @@ export async function creerScene(
     const faluche = new Group();
     faluche.add(...modele.scene.children);
     scene.add(faluche);
+    for (const nom of piecesRetirees) {
+        const objet = faluche.getObjectByName(nom);
+        if (objet) objet.visible = false;
+    }
 
     const pieces: Piece[] = [];
     const balancements: { etape: number; ruban: Balancement }[] = [];
