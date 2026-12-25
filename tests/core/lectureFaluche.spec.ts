@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { etapes, piecesRetirees } from "../../src/core/lectureFaluche";
-import modele from "../../public/models/faluche.glb?inline";
+import { etapes } from "../../src/core/lectureFaluche";
+import modele from "../../public/models/faluche-maraicheh.glb?inline";
 
 const images = Object.keys(import.meta.glob("../../public/images/insigne/*.png"));
 
@@ -19,8 +19,8 @@ describe("lecture de faluche", () => {
         expect(nomsDuModele()).toEqual(expect.arrayContaining(pieces));
     });
 
-    it("chaque pièce du modèle est posée à une étape ou retirée", () => {
-        const poses = [...etapes.flatMap((e) => e.ajoute), "Mannequin", "Faluche", ...piecesRetirees];
+    it("chaque pièce du modèle est posée à une étape", () => {
+        const poses = [...etapes.flatMap((e) => e.ajoute), "Mannequin", "Faluche"];
         expect(nomsDuModele().filter((n) => !poses.includes(n))).toEqual([]);
     });
 

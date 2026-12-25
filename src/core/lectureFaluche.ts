@@ -42,9 +42,6 @@ function surLeCirculaire(
     return [Math.cos(a) * rayon, 0.025, -Math.sin(a) * rayon];
 }
 
-/** Pièces présentes dans le modèle 3D mais absentes de la lecture : la scène les masque. */
-export const piecesRetirees = ["Croix_valenciennes", "Croix_saint_quentin"];
-
 // Les angles ne font qu'augmenter : la faluche tourne toujours dans le même sens
 export const etapes: EtapeLecture[] = [
     {

@@ -24,7 +24,7 @@ onMounted(async () => {
         // three.js n'est téléchargé que sur cette page
         const { creerScene } = await import("./scene");
         const reduit = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        const creee = await creerScene(canvas.value, "/models/faluche.glb", props.etapes, reduit);
+        const creee = await creerScene(canvas.value, "faluche-maraicheh", props.etapes, reduit);
         if (demonte) return creee.detruire();
         scene = creee;
         scene.avancer(props.position);

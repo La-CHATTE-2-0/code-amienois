@@ -1,7 +1,6 @@
 import {
     ACESFilmicToneMapping,
     DirectionalLight,
-    Group,
     type Material,
     MathUtils,
     Mesh,
@@ -15,7 +14,8 @@ import {
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { type EtapeLecture, piecesRetirees, type Vue3D } from "../../core/lectureFaluche";
+import type { EtapeLecture, Vue3D } from "../../core/lectureFaluche";
+import { chargerFaluche } from "./assembler";
 import { Balancement, Ressort, type RubanLibre } from "./balancement";
 
 const CHAMP = 26;
@@ -78,7 +78,7 @@ function poser(piece: Piece, position: number) {
 
 export async function creerScene(
     canvas: HTMLCanvasElement,
-    url: string,
+    nom: string,
     etapes: EtapeLecture[],
     mouvementReduit: boolean,
 ): Promise<SceneFaluche> {
@@ -119,17 +119,11 @@ export async function creerScene(
     };
 
     const chargeur = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-    const modele = await chargeur.loadAsync(url).catch((erreur) => {
+    const faluche = await chargerFaluche(chargeur, "/models", nom).catch((erreur) => {
         libere();
         throw erreur;
     });
-    const faluche = new Group();
-    faluche.add(...modele.scene.children);
     scene.add(faluche);
-    for (const nom of piecesRetirees) {
-        const objet = faluche.getObjectByName(nom);
-        if (objet) objet.visible = false;
-    }
 
     const pieces: Piece[] = [];
     const balancements: { etape: number; ruban: Balancement }[] = [];
