@@ -1,0 +1,93 @@
+import { Box3, BufferAttribute, type BufferGeometry, type Material, Mesh, Vector3 } from "three";
+import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
+
+/** Morceau d'un insigne : métal, émail blanc ou vernis de couleur. */
+export interface Morceau {
+    geometrie: BufferGeometry;
+    matiere: "metal" | "email" | "vernis";
+}
+
+/** Insigne modélisé : y = haut, z = vers l'extérieur, en mètres. */
+export interface Modele {
+    morceaux: Morceau[];
+    taille: Vector3;
+    centre: Vector3;
+}
+
+/** « L_A » : lettre-a, « L_7 » : chiffre-7, « Caducee_pharma » : caducee-pharma. */
+export const fichierPiece = (piece: string) =>
+    piece
+        .replace(/^L_(?=\d)/, "chiffre-")
+        .replace(/^L_/, "lettre-")
+        .replaceAll("_", "-")
+        .toLowerCase();
+
+/** Les modèles sont compressés sur des entiers : retour aux mètres, avec leur place dans le fichier. */
+function enMetres(maille: Mesh): BufferGeometry {
+    const geometrie = maille.geometry.clone();
+    for (const nom of ["position", "normal"]) {
+        const compresse = geometrie.attributes[nom];
+        const valeurs = new Float32Array(3 * compresse.count);
+        const point = new Vector3();
+        for (let i = 0; i < compresse.count; i++) {
+            point.fromBufferAttribute(compresse, i).toArray(valeurs, 3 * i);
+        }
+        geometrie.setAttribute(nom, new BufferAttribute(valeurs, 3));
+    }
+    return geometrie.applyMatrix4(maille.matrixWorld);
+}
+
+function lire({ scene }: GLTF): Modele {
+    const morceaux: Morceau[] = [];
+    const boite = new Box3();
+    scene.updateMatrixWorld(true);
+    scene.traverse((objet) => {
+        if (!(objet instanceof Mesh)) return;
+        const geometrie = enMetres(objet);
+        const { name } = objet.material as Material;
+        geometrie.computeBoundingBox();
+        boite.union(geometrie.boundingBox!);
+        const matiere = name === "Vernis" ? "vernis" : name.startsWith("Email") ? "email" : "metal";
+        morceaux.push({ geometrie, matiere });
+    });
+    return { morceaux, taille: boite.getSize(new Vector3()), centre: boite.getCenter(new Vector3()) };
+}
+
+/** Insignes chargés seulement quand la faluche en a besoin. Un insigne répété partage un seul maillage. */
+export class Bibliotheque {
+    private readonly modeles = new Map<string, Modele>();
+    private readonly demandes = new Map<string, Promise<void>>();
+    /** Insignes introuvables : ils laissent un vide au lieu de bloquer la faluche, et seront redemandés. */
+    readonly manquants = new Set<string>();
+
+    constructor(private readonly chargerFichier: (fichier: string) => Promise<GLTF>) {}
+
+    async charger(pieces: string[]) {
+        await Promise.all([...new Set(pieces)].map((piece) => this.demander(piece)));
+    }
+
+    private demander(piece: string) {
+        if (!this.demandes.has(piece)) {
+            const demande = this.chargerFichier(fichierPiece(piece))
+                .then((fichier) => {
+                    this.modeles.set(piece, lire(fichier));
+                    this.manquants.delete(piece);
+                })
+                .catch(() => {
+                    this.manquants.add(piece);
+                    this.demandes.delete(piece);
+                });
+            this.demandes.set(piece, demande);
+        }
+        return this.demandes.get(piece)!;
+    }
+
+    modele(piece: string): Modele {
+        const vide = { morceaux: [], taille: new Vector3(0.01, 0.01, 0.001), centre: new Vector3() };
+        return this.modeles.get(piece) ?? vide;
+    }
+
+    detruire() {
+        for (const { morceaux } of this.modeles.values()) for (const { geometrie } of morceaux) geometrie.dispose();
+    }
+}

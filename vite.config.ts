@@ -72,6 +72,8 @@ export default defineConfig({
       injectRegister: 'auto',
       workbox: {
         globPatterns: ['**/*.{js,css,sass,html,ico,png,svg,webp,jpeg,JPG,jpg,woff2,woff,mp3,json}'],
+        // Tissus et écussons de la faluche 3D : chargés à la demande, voir « modeles-3d »
+        globIgnores: ['**/node_modules/**/*', 'models/**', 'images/ecussons/*.webp'],
         // La police des icônes (@mdi/font) est appelée en « .woff2?v=7.4.47 » : sans ignorer ce « v »,
         // le précache ne la reconnaît pas et les icônes deviennent des carrés hors ligne
         ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^v$/],
@@ -79,7 +81,7 @@ export default defineConfig({
         runtimeCaching: [
           // Faluche 3D (plus de 2 Mo) : gardée hors ligne après la première visite de la page, pas pour tout le monde
           {
-            urlPattern: /\/models\/.*\.glb$/,
+            urlPattern: /\/(models|images\/ecussons)\/.*\.(glb|webp)$/,
             handler: 'StaleWhileRevalidate',
             options: { cacheName: 'modeles-3d', cacheableResponse: { statuses: [200] } },
           },

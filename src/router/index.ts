@@ -26,6 +26,12 @@ const routes = [
         meta: { layout: "Main" },
     },
     {
+        path: pages.composer_faluche.url,
+        name: pages.composer_faluche.name,
+        component: () => import("../pages/ressources/ComposerFaluche.vue"),
+        meta: { layout: "Main" },
+    },
+    {
         path: pages.monome.url,
         name: pages.monome.name,
         component: () => import("../pages/annexes/Monome.vue"),

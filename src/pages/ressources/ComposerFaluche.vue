@@ -1,0 +1,135 @@
+<script setup lang="ts">
+import { computed, ref, useTemplateRef } from "vue";
+import { useDisplay } from "vuetify";
+import FalucheComposee3D from "../../components/faluche3d/FalucheComposee3D.vue";
+import FormulaireFaluche from "../../components/faluche3d/FormulaireFaluche.vue";
+import LectureComposee from "../../components/faluche3d/LectureComposee.vue";
+import { composer } from "../../core/compositionFaluche";
+import { type Reponses, reponsesExemple, reponsesVierges } from "../../core/reponsesFaluche";
+
+const reponses = ref<Reponses>(reponsesVierges());
+const composition = computed(() => composer(reponses.value));
+const choisie = ref("");
+const onglet = ref<"formulaire" | "lecture">("formulaire");
+const faluche = useTemplateRef("faluche");
+
+/** Réponses d'avant l'exemple ou la remise à zéro, pour pouvoir y revenir. */
+const precedentes = ref<Reponses | null>(null);
+function remplacer(nouvelles: Reponses, garder: Reponses | null) {
+    precedentes.value = garder;
+    reponses.value = nouvelles;
+    choisie.value = "";
+    faluche.value?.voirEntiere();
+}
+
+// Sur téléphone, toucher la faluche ne fait pas quitter le formulaire
+const { mdAndUp } = useDisplay();
+const pieceTouchee = computed({
+    get: () => choisie.value,
+    set: (cle) => {
+        choisie.value = cle;
+        if (cle && mdAndUp.value) onglet.value = "lecture";
+    },
+});
+</script>
+
+<template>
+    <v-container>
+        <p class="text-medium-emphasis">
+            Réponds au formulaire : ta faluche se monte en 3D selon le code amiénois, avec le sens de chaque ruban et de
+            chaque insigne. Touche une pièce pour savoir où la trouver.
+        </p>
+
+        <div class="composer">
+            <div class="composer__scene d-print-none">
+                <FalucheComposee3D ref="faluche" v-model:choisie="pieceTouchee" :composition="composition" />
+            </div>
+            <div class="composer__textes">
+                <v-tabs v-model="onglet" grow class="mb-4 d-print-none">
+                    <v-tab value="formulaire">Formulaire</v-tab>
+                    <v-tab value="lecture">Lecture</v-tab>
+                </v-tabs>
+                <v-window v-model="onglet" :touch="false">
+                    <v-window-item value="formulaire" class="pt-2">
+                        <FormulaireFaluche v-model="reponses" />
+                        <div class="composer__actions">
+                            <v-btn variant="tonal" @click="remplacer(reponsesVierges(), reponses)"
+                                >Tout réinitialiser</v-btn
+                            >
+                            <v-btn variant="tonal" @click="remplacer(reponsesExemple(), reponses)"
+                                >Voir un exemple</v-btn
+                            >
+                            <v-btn v-if="precedentes" variant="text" @click="remplacer(precedentes, null)"
+                                >Annuler</v-btn
+                            >
+                        </div>
+                    </v-window-item>
+                    <v-window-item value="lecture" eager>
+                        <LectureComposee
+                            :lignes="composition.lignes"
+                            :choisie="choisie"
+                            @choisir="(cle) => faluche?.montrer(cle)"
+                        />
+                    </v-window-item>
+                </v-window>
+            </div>
+        </div>
+
+        <p class="composer__credit">Merci à GreenPeace Sciences Amiens pour cette page</p>
+    </v-container>
+</template>
+
+<style scoped>
+.composer {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 32px;
+}
+
+.composer__scene {
+    position: sticky;
+    top: var(--v-layout-top, 64px);
+    height: calc(100vh - var(--v-layout-top, 64px));
+    height: calc(100dvh - var(--v-layout-top, 64px));
+}
+
+.composer__textes {
+    padding-block: 16px;
+}
+
+.composer__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.composer__credit {
+    margin-top: 1.5rem;
+    font-size: 0.8125rem;
+    font-style: italic;
+    text-align: right;
+    color: rgba(var(--v-theme-on-background), var(--v-medium-emphasis-opacity));
+}
+
+@media (max-width: 959px) {
+    .composer {
+        display: block;
+    }
+
+    .composer__scene {
+        z-index: 2;
+        height: 46vh;
+        height: 46svh;
+        margin-inline: -16px;
+        background: rgb(var(--v-theme-background));
+        border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+    }
+}
+
+@media print {
+    .composer {
+        display: block;
+    }
+}
+</style>

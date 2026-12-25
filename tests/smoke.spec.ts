@@ -23,6 +23,11 @@ const TESTED_ELSEWHERE = [
     "AperalPopupContent",
     "Aperals",
     "AppHeader",
+    "EtudesFaluche",
+    "FalucheComposee3D",
+    "FormulaireFaluche",
+    "LectureComposee",
+    "OuTrouver",
 ];
 
 const entries = Object.entries(modules)
