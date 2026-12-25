@@ -10,7 +10,7 @@ const pages = {
         description: 'Récapitulatif des spécificités amiénoises du Code de la Faluche.'
     },
     lecture_faluche: {
-        name: 'Lecture de faluche',
+        name: 'Lire une faluche',
         url: '/lecture-faluche',
         description: 'Apprendre à lire une faluche en 3D, partie par partie : circulaire, rubans, écussons, insignes et croix.'
     },

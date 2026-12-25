@@ -35,6 +35,9 @@ function surLeCirculaire(angle: number, rayon = 0.07): [number, number, number] 
     return [Math.cos(a) * rayon, 0.025, -Math.sin(a) * rayon];
 }
 
+/** Pièces présentes dans le modèle 3D mais absentes de la lecture : la scène les masque. */
+export const piecesRetirees = ["Croix_valenciennes", "Croix_saint_quentin"];
+
 // Les angles ne font qu'augmenter : la faluche tourne toujours dans le même sens
 export const etapes: EtapeLecture[] = [
     {
@@ -50,13 +53,13 @@ export const etapes: EtapeLecture[] = [
         ajoute: [],
     },
     {
-        id: "circulaire",
-        titre: "Le ruban circulaire",
-        article: "Articles 5 et 6",
-        lien: article(6),
+        id: "parties",
+        titre: "Les deux parties de la faluche",
+        article: "Article 5",
+        lien: article(5),
         texte: [
-            "Il fait le tour de la tête et raconte le cursus. Sa couleur et sa matière donnent la discipline : satin violet pour les sciences, satin rose pour l'IUT à Amiens.",
-            "Quand le parcours change, la couleur change aussi.",
+            "La faluche est divisée en deux parties : le velours et le circulaire.",
+            "Le circulaire, le ruban qui fait le tour de la tête, porte les emblèmes du cursus étudiant. Le velours noir, au-dessus, porte les autres rubans et insignes.",
         ],
         vue: { angle: -60, elevation: 6, cadre: 0.3, cible: [0, 0.02, 0] },
         ajoute: ["Circulaire"],
@@ -87,7 +90,7 @@ export const etapes: EtapeLecture[] = [
         titre: "La filière",
         article: "Article 7",
         lien: article(7),
-        texte: ["Vient ensuite l'emblème de la filière. Ici, les lettres IUT."],
+        texte: ["Vient ensuite l'emblème de la filière. Pour une lecture correcte il faut préciser la matière du ruban et sa couleur, puis l'emblème de la filière. Ici satin rose et lettres IUT pour IUT (pas en GMP)"],
         vue: { chute: 0.1, angle: 87, elevation: 7, cadre: 0.12, cible: surLeCirculaire(87) },
         ajoute: ["Insignes_filiere"],
     },
@@ -96,23 +99,13 @@ export const etapes: EtapeLecture[] = [
         titre: "Les années d'études",
         article: "Article 7",
         lien: article(7),
-        texte: ["Les insignes suivent le parcours, année après année. Le velours tombe sur l'oreille gauche : on le relève pour lire ce côté."],
+        texte: ["Après l'insigne de filière tu retrouveras les étoiles et les palmes qui indiquent les années d'études et les diplômes obtenus. Précise aussi la couleur du moivre (bleu ou blanc)"],
         legende: [
             insigne("etoile_doree", "Étoile dorée", "Année débutée"),
             insigne("double_palme", "Double palme", "Diplôme obtenu"),
         ],
         vue: { chute: 0, angle: 153, elevation: 7, cadre: 0.155, cible: surLeCirculaire(153) },
-        ajoute: ["Insignes_annees"],
-    },
-    {
-        id: "cursus",
-        titre: "La fin du circulaire",
-        article: "Article 7",
-        lien: article(7),
-        texte: ["Le tour se termine à l'arrière, là où il a commencé."],
-        legende: [insigne("abeille", "Abeille", "Cursus parfait")],
-        vue: { chute: 0, angle: 264, elevation: 7, cadre: 0.13, cible: surLeCirculaire(264) },
-        ajoute: ["Insignes_fin"],
+        ajoute: ["Insignes_annees", "Insignes_fin"],
     },
     {
         id: "ville",
@@ -127,25 +120,25 @@ export const etapes: EtapeLecture[] = [
         ajoute: ["Ruban_amiens", "Ecusson_amiens"],
     },
     {
+        id: "origines",
+        titre: "La province et la ville de naissance",
+        article: "Article 10",
+        lien: pages.couleurs_rubans.url,
+        texte: ["À droite, les rubans des origines, chacun avec son écusson. On lit ici la Picardie et Saint-Quentin."],
+        vue: { angle: 280, elevation: 56, cadre: 0.32, cible: [-0.03, 0.05, 0] },
+        ajoute: ["Ruban_picardie", "Ecusson_picardie", "Ruban_saint_quentin", "Ecusson_saint_quentin"],
+    },
+    {
         id: "associations",
         titre: "Les associations",
         article: "Article 10",
         lien: pages.couleurs_associations.url,
         texte: [
             "Au centre viennent les rubans des associations, avec leur nom et les années. Ici InfoContact, en blanc et noir, et MIAGE PLUS, en violet et orange.",
-            "Le ruban tricolore est celui des élus au plan national.",
+            "Le ruban tricolore est celui administateurs/membres d'association à échelle nationale.",
         ],
-        vue: { chute: 0.4, angle: 270, elevation: 80, cadre: 0.29, cible: [0.01, 0.05, 0.005] },
+        vue: { chute: 0.4, angle: 284, elevation: 80, cadre: 0.29, cible: [0.01, 0.05, 0.005] },
         ajoute: ["Ruban_infocontact", "Ruban_miage", "Ruban_tricolore", "Insignes_associations"],
-    },
-    {
-        id: "origines",
-        titre: "La province et la ville de naissance",
-        article: "Article 10",
-        lien: pages.couleurs_rubans.url,
-        texte: ["À droite, les rubans des origines, chacun avec son écusson. On lit ici la Picardie et Saint-Quentin."],
-        vue: { angle: 305, elevation: 56, cadre: 0.32, cible: [-0.03, 0.05, 0] },
-        ajoute: ["Ruban_picardie", "Ecusson_picardie", "Ruban_saint_quentin", "Ecusson_saint_quentin"],
     },
     {
         id: "devise",
@@ -161,7 +154,7 @@ export const etapes: EtapeLecture[] = [
         titre: "Les insignes du velours",
         article: "Article 8",
         lien: article(8),
-        texte: ["Le reste du velours est plus personnel. Beaucoup d'insignes ont un sens précis, certains se reçoivent d'un Grand Maître."],
+        texte: ["Le reste du velours est plus personnel. Beaucoup d'insignes ont un sens précis, certains se reçoivent d'un Grand Maître. Un exemple non exaustif de ce que tu peux retrouver:"],
         legende: [
             insigne("etoile_et_foudre", "Étoile et foudre", "Amour de l'informatique"),
             insigne("fourchette", "Fourchette", "Amour des plaisirs de la table"),
@@ -174,24 +167,16 @@ export const etapes: EtapeLecture[] = [
     },
     {
         id: "grand-maitre",
-        titre: "La croix de Grand Maître",
-        article: "Article 13",
-        lien: article(13),
-        texte: ["Une croix du mérite émaillée de blanc, soutenue par un ruban aux couleurs de la discipline ou de la ville du mandat. Ici le violet des sciences."],
-        vue: { angle: 373, elevation: 4, cadre: 0.215, cible: [-0.06, -0.035, 0.014] },
-        ajoute: ["Croix_violette"],
-    },
-    {
-        id: "grand-chambellan",
-        titre: "La croix de Grand Chambellan",
+        titre: "Les croix",
         article: "Article 13",
         lien: article(13),
         texte: [
-            "Même croix, mais sans émail : c'est celle du Grand Chambellan, qui assiste le Grand Maître. Ici sur le ruban jaune et rouge de Valenciennes.",
-            "À côté, en bleu et blanc, une croix émaillée de Grand Maître pour Saint-Quentin.",
+            "Les distinctions des postes de Grand Maître, Grand Chambellan, ou bourreau sont soutenue par un ruban aux couleurs de la discipline (ou de la ville du mandat ailleurs).", 
+            "Ici le violet avec palmes de chêne et de lauriers croisés pour les sciences. Avec une croix émaillée pour le poste de GM",
+            "Le côté des croix varie si la personne est encore en mandant ou si elle l'a terminé. Ici le côté gauche, pour un mandat terminé.",
         ],
-        vue: { angle: 594, elevation: 4, cadre: 0.2, cible: [0.04, -0.025, -0.05] },
-        ajoute: ["Croix_valenciennes", "Croix_saint_quentin"],
+        vue: { angle: 373, elevation: 4, cadre: 0.215, cible: [-0.06, -0.035, 0.014] },
+        ajoute: ["Croix_violette"],
     },
     {
         id: "fin",
@@ -202,7 +187,7 @@ export const etapes: EtapeLecture[] = [
             "Tu sais lire une faluche : le circulaire pour les études, les rubans pour les villes et les associations, les croix pour les mandats.",
             "Fais-la tourner pour retrouver chaque partie, puis teste-toi avec le quiz.",
         ],
-        vue: { angle: 770, elevation: 24, cadre: 0.34, cible: [0, 0, 0] },
+        vue: { angle: 410, elevation: 24, cadre: 0.34, cible: [0, 0, 0] },
         ajoute: [],
     },
 ];

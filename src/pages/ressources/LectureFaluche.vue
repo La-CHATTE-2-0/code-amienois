@@ -39,6 +39,9 @@ onBeforeUnmount(() => {
     <v-container>
         <h1 class="text-h4 mb-2">Lecture de faluche</h1>
         <p class="text-medium-emphasis">Une faluche se lit comme un livre. Fais défiler pour la découvrir partie par partie.</p>
+        <v-alert class="mt-4" icon="mdi-information-outline" variant="tonal" density="compact" border="start">
+            On prend ici en exemple la faluche de Le MaraiCHEH. Chaque faluche est différente : la tienne ne portera pas les mêmes rubans ni les mêmes insignes.
+        </v-alert>
 
         <div class="lecture">
             <div ref="scene" class="lecture__scene d-print-none">
@@ -69,6 +72,10 @@ onBeforeUnmount(() => {
                 </section>
             </div>
         </div>
+
+        <p class="lecture-credit">
+            Merci à GreenPeace Sciences Amiens pour cette page
+        </p>
     </v-container>
 </template>
 
@@ -150,6 +157,14 @@ onBeforeUnmount(() => {
 .lecture__avance span.est-active {
     height: 20px;
     background: rgb(var(--v-theme-primary));
+}
+
+.lecture-credit {
+    margin-top: 1.5rem;
+    font-size: 0.8125rem;
+    font-style: italic;
+    text-align: right;
+    color: rgba(var(--v-theme-on-background), var(--v-medium-emphasis-opacity));
 }
 
 @media (max-width: 959px) {
