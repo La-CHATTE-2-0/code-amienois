@@ -27,10 +27,17 @@ export interface EtapeLecture {
 }
 
 const article = (n: number) => `${pages.code.url}#article-${n}`;
-const insigne = (image: string, nom: string, sens: string) => ({ image: `/images/insigne/${image}.png`, nom, sens });
+const insigne = (image: string, nom: string, sens: string) => ({
+    image: `/images/insigne/${image}.png`,
+    nom,
+    sens,
+});
 
 /** Point du circulaire situé à cet angle, pour y centrer la caméra. */
-function surLeCirculaire(angle: number, rayon = 0.07): [number, number, number] {
+function surLeCirculaire(
+    angle: number,
+    rayon = 0.07,
+): [number, number, number] {
     const a = ((angle + 180) * Math.PI) / 180;
     return [Math.cos(a) * rayon, 0.025, -Math.sin(a) * rayon];
 }
@@ -73,7 +80,12 @@ export const etapes: EtapeLecture[] = [
             "La lecture commence à l'arrière et avance vers la droite, comme une phrase.",
             "Ici, le surnom vient d'abord, en toutes lettres : Le Maraicheh. Puis les initiales, demandées par le code : A et L.",
         ],
-        vue: { angle: -22, elevation: 6, cadre: 0.2, cible: surLeCirculaire(-22) },
+        vue: {
+            angle: -22,
+            elevation: 6,
+            cadre: 0.2,
+            cible: surLeCirculaire(-22),
+        },
         ajoute: ["Insignes_nom"],
     },
     {
@@ -81,8 +93,16 @@ export const etapes: EtapeLecture[] = [
         titre: "Le baccalauréat",
         article: "Article 7",
         lien: article(7),
-        texte: ["Une lettre grecque ou des initiales donnent le bac, suivi de son année. L'epsilon est celui du bac scientifique."],
-        vue: { chute: 0.35, angle: 48, elevation: 6, cadre: 0.12, cible: surLeCirculaire(48) },
+        texte: [
+            "Une lettre grecque ou des initiales donnent le bac, suivi de son année. L'epsilon est celui du bac scientifique.",
+        ],
+        vue: {
+            chute: 0.35,
+            angle: 48,
+            elevation: 6,
+            cadre: 0.12,
+            cible: surLeCirculaire(48),
+        },
         ajoute: ["Insignes_bac"],
     },
     {
@@ -90,8 +110,17 @@ export const etapes: EtapeLecture[] = [
         titre: "La filière",
         article: "Article 7",
         lien: article(7),
-        texte: ["Vient ensuite l'emblème de la filière. Pour une lecture correcte il faut préciser la matière du ruban et sa couleur, puis l'emblème de la filière. Ici satin rose et lettres IUT pour IUT (pas en GMP)"],
-        vue: { chute: 0.1, angle: 87, elevation: 7, cadre: 0.12, cible: surLeCirculaire(87) },
+        texte: [
+            "Vient ensuite l'emblème de la filière. Pour une lecture correcte il faut préciser la matière du ruban et sa couleur, puis l'emblème de la filière.",
+            "Ici satin rose et lettres IUT pour IUT (pas en GMP)",
+        ],
+        vue: {
+            chute: 0.1,
+            angle: 87,
+            elevation: 7,
+            cadre: 0.12,
+            cible: surLeCirculaire(87),
+        },
         ajoute: ["Insignes_filiere"],
     },
     {
@@ -99,12 +128,22 @@ export const etapes: EtapeLecture[] = [
         titre: "Les années d'études",
         article: "Article 7",
         lien: article(7),
-        texte: ["Après l'insigne de filière tu retrouveras les étoiles et les palmes qui indiquent les années d'études et les diplômes obtenus. Précise aussi la couleur du moivre (bleu ou blanc)"],
+        texte: [
+            "Après l'insigne de filière tu retrouveras les étoiles et les palmes qui indiquent les années d'études et les diplômes obtenus. Précise aussi la couleur du moivre (bleu ou blanc)",
+        ],
         legende: [
             insigne("etoile_doree", "Étoile dorée", "Année débutée"),
+            insigne("etoile_argentee", "Étoile argentée", "Année redoublée"),
             insigne("double_palme", "Double palme", "Diplôme obtenu"),
+            insigne("tete_de_mort", "Tête de mort", "Abandon de filière"),
         ],
-        vue: { chute: 0, angle: 153, elevation: 7, cadre: 0.155, cible: surLeCirculaire(153) },
+        vue: {
+            chute: 0,
+            angle: 153,
+            elevation: 7,
+            cadre: 0.155,
+            cible: surLeCirculaire(153),
+        },
         ajoute: ["Insignes_annees", "Insignes_fin"],
     },
     {
@@ -124,9 +163,21 @@ export const etapes: EtapeLecture[] = [
         titre: "La province et la ville de naissance",
         article: "Article 10",
         lien: pages.couleurs_rubans.url,
-        texte: ["À droite, les rubans des origines, chacun avec son écusson. On lit ici la Picardie et Saint-Quentin."],
-        vue: { angle: 280, elevation: 56, cadre: 0.32, cible: [-0.03, 0.05, 0] },
-        ajoute: ["Ruban_picardie", "Ecusson_picardie", "Ruban_saint_quentin", "Ecusson_saint_quentin"],
+        texte: [
+            "À droite, les rubans des origines, chacun avec son écusson. On lit ici la Picardie et Saint-Quentin.",
+        ],
+        vue: {
+            angle: 280,
+            elevation: 56,
+            cadre: 0.32,
+            cible: [-0.03, 0.05, 0],
+        },
+        ajoute: [
+            "Ruban_picardie",
+            "Ecusson_picardie",
+            "Ruban_saint_quentin",
+            "Ecusson_saint_quentin",
+        ],
     },
     {
         id: "associations",
@@ -135,18 +186,37 @@ export const etapes: EtapeLecture[] = [
         lien: pages.couleurs_associations.url,
         texte: [
             "Au centre viennent les rubans des associations, avec leur nom et les années. Ici InfoContact, en blanc et noir, et MIAGE PLUS, en violet et orange.",
-            "Le ruban tricolore est celui administateurs/membres d'association à échelle nationale.",
+            "Le ruban tricolore est celui des administrateurs/membres d'association à échelle nationale.",
         ],
-        vue: { chute: 0.4, angle: 284, elevation: 80, cadre: 0.29, cible: [0.01, 0.05, 0.005] },
-        ajoute: ["Ruban_infocontact", "Ruban_miage", "Ruban_tricolore", "Insignes_associations"],
+        vue: {
+            chute: 0.4,
+            angle: 284,
+            elevation: 80,
+            cadre: 0.29,
+            cible: [0.01, 0.05, 0.005],
+        },
+        ajoute: [
+            "Ruban_infocontact",
+            "Ruban_miage",
+            "Ruban_tricolore",
+            "Insignes_associations",
+        ],
     },
     {
         id: "devise",
         titre: "La devise",
         article: "Article 8",
         lien: article(8),
-        texte: ["Elle s'écrit en toutes lettres sur le velours, à gauche du ruban de province. « Dura lex, sed lex » : la loi est dure, mais c'est la loi."],
-        vue: { chute: 0.4, angle: 318, elevation: 76, cadre: 0.27, cible: [-0.035, 0.06, 0.015] },
+        texte: [
+            "Elle s'écrit en toutes lettres sur le velours, à gauche du ruban de province. « Dura lex, sed lex » : la loi est dure, mais c'est la loi.",
+        ],
+        vue: {
+            chute: 0.4,
+            angle: 318,
+            elevation: 76,
+            cadre: 0.27,
+            cible: [-0.035, 0.06, 0.015],
+        },
         ajoute: ["Devise"],
     },
     {
@@ -154,15 +224,30 @@ export const etapes: EtapeLecture[] = [
         titre: "Les insignes du velours",
         article: "Article 8",
         lien: article(8),
-        texte: ["Le reste du velours est plus personnel. Beaucoup d'insignes ont un sens précis, certains se reçoivent d'un Grand Maître. Un exemple non exaustif de ce que tu peux retrouver:"],
+        texte: [
+            "Le reste du velours est plus personnel. Beaucoup d'insignes ont un sens précis, certains se reçoivent d'un Grand Maître. Un exemple non exhaustif de ce que tu peux retrouver:",
+        ],
         legende: [
-            insigne("etoile_et_foudre", "Étoile et foudre", "Amour de l'informatique"),
-            insigne("fourchette", "Fourchette", "Amour des plaisirs de la table"),
+            insigne(
+                "etoile_et_foudre",
+                "Étoile et foudre",
+                "Amour de l'informatique",
+            ),
+            insigne(
+                "fourchette",
+                "Fourchette",
+                "Amour des plaisirs de la table",
+            ),
             insigne("fer_a_cheval", "Fer à cheval", "Chanceux"),
             insigne("volant", "Volant", "Conducteur de fin de soirée"),
             insigne("mammouth", "Mammouth", "Gardien des traditions"),
         ],
-        vue: { angle: 372, elevation: 42, cadre: 0.215, cible: [-0.1, 0.075, 0.025] },
+        vue: {
+            angle: 372,
+            elevation: 42,
+            cadre: 0.215,
+            cible: [-0.1, 0.075, 0.025],
+        },
         ajoute: ["Insignes_velours"],
     },
     {
@@ -171,11 +256,16 @@ export const etapes: EtapeLecture[] = [
         article: "Article 13",
         lien: article(13),
         texte: [
-            "Les distinctions des postes de Grand Maître, Grand Chambellan, ou bourreau sont soutenue par un ruban aux couleurs de la discipline (ou de la ville du mandat ailleurs).", 
+            "Les distinctions des postes de Grand Maître, Grand Chambellan, ou bourreau sont soutenues par un ruban aux couleurs de la discipline (ou de la ville du mandat ailleurs).",
             "Ici le violet avec palmes de chêne et de lauriers croisés pour les sciences. Avec une croix émaillée pour le poste de GM",
-            "Le côté des croix varie si la personne est encore en mandant ou si elle l'a terminé. Ici le côté gauche, pour un mandat terminé.",
+            "Le côté des croix varie si la personne est encore en mandat ou si elle l'a terminé. Ici le côté gauche, pour un mandat terminé.",
         ],
-        vue: { angle: 373, elevation: 4, cadre: 0.215, cible: [-0.06, -0.035, 0.014] },
+        vue: {
+            angle: 373,
+            elevation: 4,
+            cadre: 0.215,
+            cible: [-0.06, -0.035, 0.014],
+        },
         ajoute: ["Croix_violette"],
     },
     {
