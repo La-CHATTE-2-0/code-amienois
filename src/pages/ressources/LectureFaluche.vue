@@ -37,11 +37,7 @@ onBeforeUnmount(() => {
 
 <template>
     <v-container>
-        <h1 class="text-h4 mb-2">Lecture de faluche</h1>
-        <p class="text-medium-emphasis">Une faluche se lit comme un livre. Fais défiler pour la découvrir partie par partie.</p>
-        <v-alert class="mt-4" icon="mdi-information-outline" variant="tonal" density="compact" border="start">
-            On prend ici en exemple la faluche de Le MaraiCHEH. Chaque faluche est différente : la tienne ne portera pas les mêmes rubans ni les mêmes insignes.
-        </v-alert>
+        <p class="text-medium-emphasis">Une faluche se lit comme un livre. Fais défiler pour la découvrir partie par partie. On prend ici en exemple la faluche de Le MaraiCHEH. Chaque faluche est différente : la tienne ne portera pas les mêmes rubans ni les mêmes insignes.</p>
 
         <div class="lecture">
             <div ref="scene" class="lecture__scene d-print-none">
