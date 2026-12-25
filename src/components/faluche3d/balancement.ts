@@ -25,7 +25,7 @@ export class Ressort {
     }
 }
 
-// Le ruban se courbe de plus en plus vers le bas, puis la croix suit d'un bloc.
+// Le ruban se courbe de plus en plus vers le bas, puis la croix suit d'un bloc, avec la boucle cousue dans son anneau.
 // uPlis : côté du ruban, côté de la croix, écart du ruban, écart de la croix (radians).
 const FONCTIONS = /* glsl */ `
 uniform mat4 uVers;
@@ -33,7 +33,7 @@ uniform mat4 uRetour;
 uniform vec4 uPlis;
 uniform float uLongueur;
 float angleRuban(float bas, vec2 pli) {
-    return pli.x * min(bas / uLongueur, 1.0) + pli.y * step(uLongueur, bas);
+    return pli.x * min(bas / uLongueur, 1.0) + pli.y * smoothstep(uLongueur * 0.84, uLongueur * 0.975, bas);
 }
 vec2 plieRuban(vec2 p, vec2 pli) {
     float bas = max(-p.y, 0.0);
