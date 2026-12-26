@@ -1,7 +1,7 @@
 import { COULEURS as C, type Matiere, type Metal } from "./couleursFaluche";
 import { ANNEES_MAX, sigleAnnee } from "./cursus";
 import { DRAPEAUX } from "./drapeaux";
-import { type Filiere, FILIERES, filiereDe, nomTissu, SPECIALITES } from "./filieres";
+import { estEnLettres, type Filiere, FILIERES, filiereDe, nomTissu, SPECIALITES } from "./filieres";
 import type { Annee, AutresEtudes, Etudes, Reponses, SignesAnnee } from "./reponsesFaluche";
 
 /** Insigne du circulaire. */
@@ -333,12 +333,15 @@ function composerEtudes(x: SuiteEtudes, contexte: Contexte) {
     };
 
     const regiment = f.regiment ? capitales(x.regiment, 5) : "";
+    // En double cursus, les lettres sont déjà petites
+    const petitesLettres = x.lettres === "petites" && !petit && estEnLettres(f);
+    const enPetit = petitesLettres ? ", petit modèle" : "";
     const poserEmbleme = (cle = "embleme", cleSpecialite = "specialite") => {
         const pieces = f.regiment ? [...regiment].map((c) => `L_${c}`) : f.embleme.pieces;
         if (pieces.length)
             poser(
                 cle,
-                pieces.map((nom) => piece(nom, f.embleme.taille)),
+                pieces.map((nom) => piece(nom, petitesLettres ? 0.5 : f.embleme.taille)),
                 initiales ? { dans: { cle: `${id}${cleSpecialite}`, texte: initiales } } : {},
             );
         return pieces.length > 0;
@@ -373,7 +376,7 @@ function composerEtudes(x: SuiteEtudes, contexte: Contexte) {
         dire(
             `${id}embleme`,
             "circulaire",
-            regiment ? `Initiales du régiment : ${regiment}` : f.embleme.nom,
+            (regiment ? `Initiales du régiment : ${regiment}` : f.embleme.nom) + enPetit,
             pose ? `Emblème de la filière ${f.nom}${place}` : "À remplir dans le formulaire",
             `${f.embleme.source ?? article}${x.principale ? " et guide de couture" : ""}`,
         );
@@ -414,7 +417,7 @@ function composerEtudes(x: SuiteEtudes, contexte: Contexte) {
             dire(
                 `${id}embleme${annee}`,
                 "circulaire",
-                `Nouvel insigne : ${f.regiment ? "initiales du régiment" : f.embleme.nom}`,
+                `Nouvel insigne : ${f.regiment ? "initiales du régiment" : f.embleme.nom}${enPetit}`,
                 `Passage en ${nom}, ${f.nom} : compte comme une nouvelle filière`,
                 "Usage, pas écrit dans le code",
                 "usage",

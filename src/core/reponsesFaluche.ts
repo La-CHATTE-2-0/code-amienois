@@ -20,6 +20,8 @@ export interface Etudes {
     /** UFR ou discipline d'un DU ou d'un MEEF 2nd degré. */
     rattachement: string;
     regiment: string;
+    /** Modèle des lettres, quand l'emblème de la filière en est fait. */
+    lettres: "" | "petites";
     /** Initiales de la spécialité en sciences, ou « autre ». */
     specialite: string;
     specialiteInitiales: string;
@@ -107,6 +109,7 @@ const etudesVierges = (): Etudes => ({
     filiere: "",
     rattachement: "sciences",
     regiment: "",
+    lettres: "",
     specialite: "",
     specialiteInitiales: "",
     entree: 0,

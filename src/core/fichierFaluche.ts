@@ -123,6 +123,7 @@ const etudes: { [C in keyof Etudes]: Lire<Etudes[C]> } = {
     filiere: cleDe(FILIERES),
     rattachement: parmi(...RATTACHEMENTS),
     regiment: texte(5),
+    lettres: parmi("", "petites"),
     specialite: cleDe(SPECIALITES, "autre"),
     specialiteInitiales: texte(5),
     entree: entier(0, Math.max(...Object.values(FILIERES).map(({ cycles }) => cycles.length)) - 1),
