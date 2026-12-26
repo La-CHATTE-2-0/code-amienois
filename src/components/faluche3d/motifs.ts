@@ -5,11 +5,12 @@ import { type Drapeau } from "../../core/drapeaux";
 type Pinceau = CanvasRenderingContext2D;
 type Point = [x: number, y: number];
 
+/** Dessin gardé en mémoire vive : un téléphone peut vider sa mémoire graphique, les textures se refont d'ici. */
 export function dessiner(largeur: number, hauteur: number, dessin: (pinceau: Pinceau) => void): HTMLCanvasElement {
     const toile = document.createElement("canvas");
     toile.width = largeur;
     toile.height = hauteur;
-    const pinceau = toile.getContext("2d");
+    const pinceau = toile.getContext("2d", { willReadFrequently: true });
     if (pinceau) dessin(pinceau);
     return toile;
 }

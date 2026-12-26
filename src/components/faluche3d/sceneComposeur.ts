@@ -100,11 +100,15 @@ export async function creerScene(
     rendu.shadowMap.enabled = true;
     const scene = new Scene();
     const camera = new PerspectiveCamera(26, 1, 0.02, 6);
-    const pmrem = new PMREMGenerator(rendu);
-    const environnement = pmrem.fromScene(new RoomEnvironment(), 0.03);
-    scene.environment = environnement.texture;
+    function eclairer() {
+        const pmrem = new PMREMGenerator(rendu);
+        const eclairage = pmrem.fromScene(new RoomEnvironment(), 0.03);
+        scene.environment = eclairage.texture;
+        pmrem.dispose();
+        return eclairage;
+    }
+    let environnement = eclairer();
     scene.environmentIntensity = 0.55;
-    pmrem.dispose();
 
     // La lumière suit la caméra : ce qu'on regarde est toujours éclairé
     const lumiere = new DirectionalLight(0xfff1df, 2.4);
@@ -261,6 +265,13 @@ export async function creerScene(
     canvas.addEventListener("pointerdown", appuyer);
     canvas.addEventListener("pointerup", toucher);
 
+    /** Le navigateur a vidé puis rendu la mémoire graphique : three refait ses textures, pas l'éclairage. */
+    function restaurer() {
+        environnement = eclairer();
+        reveiller();
+    }
+    canvas.addEventListener("webglcontextrestored", restaurer);
+
     function redimensionner() {
         const { clientWidth: l, clientHeight: h } = canvas;
         if (!l || !h) return;
@@ -344,6 +355,7 @@ export async function creerScene(
             cancelAnimationFrame(image);
             canvas.removeEventListener("pointerdown", appuyer);
             canvas.removeEventListener("pointerup", toucher);
+            canvas.removeEventListener("webglcontextrestored", restaurer);
             controles.dispose();
             for (const piece of pieces.values()) jeter(piece);
             fabrique.detruire();
