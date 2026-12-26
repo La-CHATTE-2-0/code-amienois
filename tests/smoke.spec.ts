@@ -28,6 +28,7 @@ const TESTED_ELSEWHERE = [
     "FichierFaluche",
     "FormulaireFaluche",
     "LectureComposee",
+    "ListeCourses",
     "OuTrouver",
 ];
 

@@ -1,0 +1,50 @@
+import { describe, expect, it } from "vitest";
+import { ASSOS, ELUS } from "../../src/core/associationsFaluche";
+import { composer } from "../../src/core/compositionFaluche";
+import { listeCourses } from "../../src/core/coursesFaluche";
+import { ORDRES } from "../../src/core/croixFaluche";
+import { FILIERES } from "../../src/core/filieres";
+import { INSIGNES } from "../../src/core/insignesVelours";
+import { associationVierge, type Reponses, reponsesExemple, reponsesVierges } from "../../src/core/reponsesFaluche";
+
+const courses = (reponses: Partial<Reponses>) => listeCourses(composer({ ...reponsesVierges(), ...reponses }));
+const nombres = (reponses: Partial<Reponses>) =>
+    Object.fromEntries(courses(reponses).map(({ article, nombre }) => [article.nom, nombre]));
+
+describe("liste de courses", () => {
+    it("une faluche vierge ne demande rien", () => {
+        expect(courses({})).toEqual([]);
+    });
+
+    it("compte chaque article de l'exemple", () => {
+        expect(nombres(reponsesExemple())).toMatchObject({
+            "Ruban de velours vert, large": 2,
+            "Lettre A, grand modèle": 1,
+            "Chiffre 1, petit modèle": 2,
+            "Étoile dorée": 3,
+            "Étoile argentée": 1,
+            "Croix de Grand Maître": 1,
+            "Écusson Amiens": 1,
+            "Écusson Saint-Quentin": 1,
+        });
+    });
+
+    it("compte les lettres répétées d'une devise", () => {
+        expect(nombres({ devise: "Dura lex sed lex" })).toMatchObject({
+            "Lettre E, petit modèle": 3,
+            "Lettre X, petit modèle": 2,
+        });
+    });
+
+    it("chaque pièce possible a un nom lisible", () => {
+        const faluches: Partial<Reponses>[] = [
+            ...Object.keys(FILIERES).map((filiere) => ({ filiere, annee: 3, diplomes: [3], role: "gm" })),
+            ...Object.keys(INSIGNES).map((cle) => ({ insignes: [cle] })),
+            ...Object.keys(ASSOS).map((nom) => ({ assos: [{ ...associationVierge(), nom, role: "president" }] })),
+            { elus: Object.keys(ELUS), ordres: Object.keys(ORDRES), grelot: "grand", grelotFiliere: "droit" },
+        ];
+        for (const faluche of faluches) {
+            for (const { article } of courses(faluche)) expect(article.nom).not.toMatch(/_|undefined|^Ruban de \w+$/);
+        }
+    });
+});
