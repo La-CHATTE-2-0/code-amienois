@@ -32,6 +32,8 @@ interface Description extends Tissu {
     rattache?: "ufr" | "discipline";
     /** L'emblème est remplacé par les initiales du régiment. */
     regiment?: boolean;
+    /** Les initiales de la spécialité suivent l'emblème. */
+    specialite?: boolean;
     /** Différence avec le code national. */
     note?: string;
     source?: string;
@@ -213,6 +215,7 @@ const DESCRIPTIONS: Record<string, Description> = {
         nom: "Sciences",
         ...satin("violet", C.violet),
         embleme: insigne("Palmes_sciences", "Palme croisée de chêne et laurier"),
+        specialite: true,
     },
     economie: { nom: "Sciences économiques, gestion", ...satin("orange", C.orange), embleme: mercure },
     sciencesEducation: {
@@ -257,6 +260,14 @@ export const FILIERES: Record<string, Filiere> = Object.fromEntries(
 export const RATTACHEMENTS = Object.keys(FILIERES).filter(
     (cle) => !FILIERES[cle].rattache && !FILIERES[cle].regiment && !/^(prepa|khagne|taupe|meef|bts)/.test(cle),
 );
+
+/** Initiales des spécialités de sciences. Les codes n'en donnent pas la liste : « autre » s'écrit à la main. */
+export const SPECIALITES: Record<string, string> = {
+    B: "Biologie",
+    I: "Informatique",
+    MG: "MIAGE",
+    SVT: "Sciences de la vie et de la Terre",
+};
 
 /** Tant que la filière n'est pas choisie : ni ruban circulaire, ni emblème, ni années. */
 const AUCUNE: Filiere = {

@@ -5,6 +5,7 @@ import LectureComposee from "../../../src/components/faluche3d/LectureComposee.v
 import OuTrouver from "../../../src/components/faluche3d/OuTrouver.vue";
 import { articleEcusson, articleInsigne } from "../../../src/core/boutiques";
 import { composer } from "../../../src/core/compositionFaluche";
+import { ecrireFaluche } from "../../../src/core/fichierFaluche";
 import { autresEtudesVierges, reponsesExemple, reponsesVierges } from "../../../src/core/reponsesFaluche";
 import ComposerFaluche from "../../../src/pages/ressources/ComposerFaluche.vue";
 import { mountWithRouter } from "../../helpers/mountPage";
@@ -34,6 +35,47 @@ describe("page « Monter sa faluche »", () => {
 
         await appuyer(wrapper, "Annuler");
         expect(wrapper.findComponent(LectureComposee).text()).toContain("Caducée Pharmacie");
+    });
+});
+
+describe("fichier d'une faluche", () => {
+    const monter = async () => {
+        const { wrapper } = await mountWithRouter(ComposerFaluche);
+        const champ = wrapper.find<HTMLInputElement>("input[type=file]");
+        const ouvrir = async (contenu: string) => {
+            const files = [new File([contenu], "faluche.json")];
+            Object.defineProperty(champ.element, "files", { value: files, configurable: true });
+            await champ.trigger("change");
+            await vi.waitFor(() =>
+                expect(document.body.textContent).toMatch(/Remplacer ta|Faluche ouverte|n'est pas une/),
+            );
+        };
+        return { wrapper, ouvrir, lecture: () => wrapper.findComponent(LectureComposee).text() };
+    };
+    beforeEach(() => (document.body.innerHTML = ""));
+
+    it("sur une faluche vierge, elle s'ouvre tout de suite", async () => {
+        const { ouvrir, lecture } = await monter();
+        await ouvrir(ecrireFaluche({ ...reponsesVierges(), filiere: "pharmacie" }));
+        expect(lecture()).toContain("Caducée Pharmacie");
+    });
+
+    it("sinon, la page demande avant de remplacer", async () => {
+        const { wrapper, ouvrir, lecture } = await monter();
+        await ouvrir(ecrireFaluche({ ...reponsesVierges(), initiales: "AB" }));
+        document.body.innerHTML = "";
+        await ouvrir(ecrireFaluche({ ...reponsesVierges(), initiales: "CD" }));
+        expect(lecture()).toContain("Initiales AB");
+        const remplacer = [...document.querySelectorAll("button")].find((x) => x.textContent?.trim() === "Remplacer")!;
+        remplacer.click();
+        await wrapper.vm.$nextTick();
+        expect(lecture()).toContain("Initiales CD");
+    });
+
+    it("un mauvais fichier ne change rien", async () => {
+        const { ouvrir, lecture } = await monter();
+        await ouvrir("bonjour");
+        expect(lecture()).toContain("Ta faluche est vierge");
     });
 });
 

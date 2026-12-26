@@ -20,6 +20,9 @@ export interface Etudes {
     /** UFR ou discipline d'un DU ou d'un MEEF 2nd degré. */
     rattachement: string;
     regiment: string;
+    /** Initiales de la spécialité en sciences, ou « autre ». */
+    specialite: string;
+    specialiteInitiales: string;
     /** Rang du cycle d'entrée : 1 pour une entrée directe en master, par exemple. */
     entree: number;
     /** Dernière année débutée, 0 si elle n'est pas choisie. */
@@ -103,6 +106,8 @@ const etudesVierges = (): Etudes => ({
     filiere: "",
     rattachement: "sciences",
     regiment: "",
+    specialite: "",
+    specialiteInitiales: "",
     entree: 0,
     annee: 0,
     fois: {},

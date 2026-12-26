@@ -105,6 +105,8 @@ export interface OptionsBande {
     hauteur?: number;
     /** Prolongé de l'autre côté du départ. */
     traverse?: boolean;
+    /** Bout laissé libre à l'arrière, en m : le ruban n'est plus cousu passé le bord du velours, et il pend. */
+    libre?: number;
 }
 
 /** Géométrie cousue sur le velours, avec sa place sur le patron. */
@@ -112,6 +114,56 @@ export interface Tissu {
     geometrie: BufferGeometry;
     patron: Point[];
     faces: number[];
+    /** Bas du bout libre, s'il y en a un : x vers la droite du ruban vu de face, y vers le haut. */
+    bout?: Poses;
+}
+
+/** Points d'un bord à l'autre d'un ruban. */
+const COINS = 9;
+
+/**
+ * Passé ce rang, le ruban n'est plus cousu : il quitte le velours dans son élan, puis pend droit.
+ * Les rangs suivants sont déplacés. Rend la place du bas du ruban.
+ */
+function laisserTomber(positions: Float32Array, bord: number): Matrix4 {
+    const lire = (rang: number, coin: number) => new Vector3().fromArray(positions, 3 * (rang * COINS + coin));
+    const milieu = lire(bord, (COINS - 1) / 2);
+    const elan = milieu
+        .clone()
+        .sub(lire(bord - 1, (COINS - 1) / 2))
+        .normalize();
+    // Le premier et le dernier point rentrent dans le velours : la largeur se lit entre les suivants
+    const travers = lire(bord, COINS - 2).sub(lire(bord, 1));
+    const largeur = travers.length();
+    travers.normalize();
+    const dehors = new Vector3(milieu.x * 0.6, milieu.y, 0).normalize();
+    const haut = new Vector3(0, 0, 1);
+    const droite = haut.clone().cross(dehors);
+    const traversFinal = droite.clone().multiplyScalar(Math.sign(droite.dot(travers)));
+    const place = (coin: number) => (MathUtils.clamp((coin - 1) / (COINS - 3), 0, 1) - 0.5) * largeur;
+    const ecarts = Array.from({ length: COINS }, (_, coin) =>
+        lire(bord, coin).sub(milieu).addScaledVector(travers, -place(coin)),
+    );
+    const pas = PAS / 100;
+    const centre = milieu.clone();
+    for (let rang = bord + 1; rang < positions.length / 3 / COINS; rang++) {
+        const chute = (rang - bord) * pas;
+        const t = MathUtils.smoothstep(chute, 0, 0.014);
+        const direction = elan.clone().lerp(haut.clone().negate(), t).normalize();
+        centre.addScaledVector(direction, pas);
+        const cote = travers.clone().lerp(traversFinal, t).normalize();
+        for (let coin = 0; coin < COINS; coin++) {
+            const x = place(coin);
+            const vague = 0.0003 * Math.sin(chute * 90 + 0.4) + 0.0002 * Math.sin(x * 140 + chute * 55);
+            centre
+                .clone()
+                .addScaledVector(cote, x)
+                .addScaledVector(ecarts[coin], 1 - t)
+                .addScaledVector(dehors, vague * t)
+                .toArray(positions, 3 * (rang * COINS + coin));
+        }
+    }
+    return new Matrix4().makeBasis(droite, haut, dehors).setPosition(centre);
 }
 
 /**
@@ -347,17 +399,24 @@ export class Coiffe {
         avance = 0,
         hauteur = 0.0008,
         traverse = false,
+        libre = 0,
     }: OptionsBande): Tissu {
-        const coins = 9;
+        const coins = COINS;
         const arriere = traverse
             ? this.chemin(depart, cap + 180)
                   .slice(1)
                   .reverse()
             : [];
-        const etapes = [
+        let etapes = [
             ...arriere.map(([distance, angle, direction]): Etape => [distance, angle, direction + Math.PI]),
             ...this.chemin(depart, cap),
         ];
+        const bords = libre ? [0, 1].map((pose) => this.rangDuBord(etapes, pose)) : [];
+        if (libre) {
+            const dernier = Math.max(...bords);
+            const enPlus = Array<Etape>(Math.round((libre * 100) / PAS)).fill(etapes[dernier]);
+            etapes = [...etapes.slice(0, dernier + 1), ...enPlus];
+        }
         const largeur = gauche - droite;
         // Le premier et le dernier rang de points rentrent dans le velours
         const rangs = [0, ...Array.from({ length: coins - 2 }, (_, i) => i / (coins - 3)), 1];
@@ -378,7 +437,18 @@ export class Coiffe {
                 uv.push(s / 6, (gauche - rang * largeur) / 6);
             });
         });
-        return this.coudre(patron, hauteurs, uv, quadrillage(etapes.length, coins));
+        const bout: Matrix4[] = [];
+        const tomber = libre
+            ? (positions: Float32Array, pose: number) => bout.push(laisserTomber(positions, bords[pose]))
+            : undefined;
+        const tissu = this.coudre(patron, hauteurs, uv, quadrillage(etapes.length, coins), { tomber });
+        return libre ? { ...tissu, bout: bout as Poses } : tissu;
+    }
+
+    /** Étape où le chemin passe le bord arrière du velours, là où il déborde le plus. */
+    rangDuBord(etapes: Etape[], pose: number): number {
+        const recul = etapes.map(([distance, angle]) => this.point(this.polaire(distance, angle), pose).y);
+        return recul.indexOf(Math.max(...recul));
     }
 
     /** Pièce de tissu rectangulaire posée à plat. haut : direction de son haut, en degrés. */
@@ -405,14 +475,21 @@ export class Coiffe {
             }
         }
         const hauteurs = patron.map(() => hauteur);
-        return this.coudre(patron, hauteurs, uv, quadrillage(lignes + 1, colonnes + 1), true);
+        return this.coudre(patron, hauteurs, uv, quadrillage(lignes + 1, colonnes + 1), { lisse: true });
     }
 
     /** Le tissu suit le velours dans ses deux poses, comme une forme de la géométrie. */
-    private coudre(patron: Point[], hauteurs: number[], uv: number[], faces: number[], lisse = false): Tissu {
+    private coudre(
+        patron: Point[],
+        hauteurs: number[],
+        uv: number[],
+        faces: number[],
+        { lisse, tomber }: { lisse?: boolean; tomber?: (positions: Float32Array, pose: number) => void } = {},
+    ): Tissu {
         const [droit, tombe] = [0, 1].map((pose) => {
             const positions = new Float32Array(3 * patron.length);
             patron.forEach((p, i) => this.point(p, pose, hauteurs[i]).toArray(positions, 3 * i));
+            tomber?.(positions, pose);
             return lisse ? adoucir(positions, faces) : positions;
         });
         const geometrie = new BufferGeometry();
