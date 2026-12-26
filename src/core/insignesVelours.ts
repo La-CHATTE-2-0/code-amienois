@@ -53,7 +53,7 @@ export const GROUPES: GroupeInsignes[] = [
                 piece: "Cochon",
                 nom: "Cochon sur ruban bleu",
                 sens: "Mange comme un porc",
-                ruban: C.bleuMoivre,
+                ruban: C.bleuVif,
                 taille: 0.806,
                 amiens: true,
             },
@@ -117,7 +117,7 @@ export const GROUPES: GroupeInsignes[] = [
                 piece: "Taureau",
                 nom: "Tête de taureau sur ruban bleu",
                 sens: "Géniteur d'un garçon",
-                ruban: C.bleuMoivre,
+                ruban: C.bleuVif,
             },
             voilier: { piece: "Voilier", nom: "Voilier", sens: "Amour de la navigation", taille: 1.35 },
             faux: {
@@ -168,7 +168,7 @@ export const GROUPES: GroupeInsignes[] = [
                 piece: "Fourchette",
                 nom: "Fourchette sur ruban bleu",
                 sens: "Cordon bleu",
-                ruban: C.bleuMoivre,
+                ruban: C.bleuVif,
             },
             homard: { piece: "Homard", nom: "Homard", sens: "Mène un grand train de vie" },
             limeNoire: {

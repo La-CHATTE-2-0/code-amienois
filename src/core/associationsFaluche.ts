@@ -154,7 +154,7 @@ export const ELUS: Record<string, Mandat> = {
         insigne: "Étoile dorée sur ruban bleu",
         piece: "Etoile",
         metal: "or",
-        fond: C.bleuMoivre,
+        fond: C.bleuVif,
     },
     discipline: { nom: "Élu au conseil disciplinaire", insigne: "Glaive et balance", piece: "Balance", metal: "or" },
 };
