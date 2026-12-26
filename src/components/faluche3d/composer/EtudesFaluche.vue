@@ -3,7 +3,7 @@ import { computed, ref } from "vue";
 import { FOIS_MAX, ordinal, type SuiteEtudes } from "../../../core/circulaireFaluche";
 import { ANNEES_MAX, sigleAnnee } from "../../../core/cursus";
 import { DRAPEAUX } from "../../../core/drapeaux";
-import { FILIERES, RATTACHEMENTS, SPECIALITES } from "../../../core/filieres";
+import { estEnLettres, FILIERES, RATTACHEMENTS, SPECIALITES } from "../../../core/filieres";
 import type { AutresEtudes, Etudes, SignesAnnee } from "../../../core/reponsesFaluche";
 
 /** Études dans une filière : celles du baptême, ou d'autres. */
@@ -117,6 +117,14 @@ const anneesSignes = computed(() =>
                 v-model="etudes.regiment"
                 label="Initiales du régiment"
                 maxlength="5"
+                class="etudes__large"
+            />
+            <v-checkbox
+                v-if="estEnLettres(filiere) && !enDouble"
+                v-model="etudes.lettres"
+                true-value="petites"
+                false-value=""
+                label="Petites lettres, pour gagner de la place"
                 class="etudes__large"
             />
             <template v-if="filiere.specialite">

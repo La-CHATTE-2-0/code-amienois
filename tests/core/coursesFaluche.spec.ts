@@ -43,6 +43,11 @@ describe("liste de courses", () => {
         expect(Object.values(lettres).reduce((total, n) => total + n)).toBe(11);
     });
 
+    it("demande le petit modèle pour une filière en petites lettres", () => {
+        expect(nombres({ filiere: "iut" })).toHaveProperty(["Lettre I, grand modèle"], 1);
+        expect(nombres({ filiere: "iut", lettres: "petites" })).toHaveProperty(["Lettre I, petit modèle"], 1);
+    });
+
     it("compte les initiales de la spécialité, à chaque palme de sciences", () => {
         expect(nombres({ filiere: "sciences", specialite: "MG", annee: 4 })).toMatchObject({
             "Lettre M, petit modèle": 2,

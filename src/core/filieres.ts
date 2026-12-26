@@ -289,5 +289,9 @@ export function filiereDe(cle: string, rattachement = ""): Filiere {
     return { ...filiere, matiere, couleurs, teinte, note: `Couleur de ${lien} : ${nom}` };
 }
 
+/** L'emblème est fait de lettres : IUT, BTS, régiment… */
+export const estEnLettres = ({ regiment, embleme }: Filiere) =>
+    !!regiment || (embleme.pieces.length > 0 && embleme.pieces.every((piece) => piece.startsWith("L_")));
+
 /** « satin jaune », « velours vert »… */
 export const nomTissu = ({ matiere, teinte }: Tissu) => `${matiere} ${teinte}`;

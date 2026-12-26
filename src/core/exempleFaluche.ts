@@ -1,6 +1,6 @@
 import { bourreauDe, croixDe, ORDRES } from "./croixFaluche";
 import { BACS } from "./circulaireFaluche";
-import { FILIERES } from "./filieres";
+import { estEnLettres, FILIERES } from "./filieres";
 import {
     associationVierge,
     type AssociationChoisie,
@@ -220,6 +220,7 @@ export function exempleAuHasard(sauf = "", alea = Math.random, aujourdhui = new 
     return {
         ...reponsesVierges(),
         filiere,
+        lettres: estEnLettres(FILIERES[filiere]) && chance(0.3) ? "petites" : "",
         annee,
         fois,
         signes,

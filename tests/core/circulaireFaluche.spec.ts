@@ -81,6 +81,17 @@ describe("circulaire d'une seule filière", () => {
         expect(vierge({ surnom: " ?! " }).groupes).toEqual([]);
     });
 
+    it("les filières en lettres peuvent être en petit, les autres n'en tiennent pas compte", () => {
+        const tailles = (r: Partial<Reponses>) =>
+            vierge({ lettres: "petites", ...r }).groupes[0].pieces.map(({ taille }) => taille);
+        expect(tailles({ filiere: "iut" })).toEqual([0.5, 0.5, 0.5]);
+        expect(tailles({ filiere: "iut", lettres: "" })).toEqual([1, 1, 1]);
+        expect(tailles({ filiere: "militaire" })).toEqual([0.5, 0.5]);
+        expect(tailles({ filiere: "droit" })).toEqual([1]);
+        const lignes = composer({ ...reponsesVierges(), filiere: "iut", lettres: "petites" }).lignes;
+        expect(lignes.map(({ quoi }) => quoi)).toContain("Lettres IUT, petit modèle");
+    });
+
     it("sans année choisie, le ruban et l'emblème sont là, sans étoile", () => {
         for (const filiere of filieres) {
             for (const concours of [false, true]) {
