@@ -4,11 +4,11 @@ import AppHeader from "../components/shared/AppHeader.vue";
 import { version } from "../version";
 import pages from "../core/page";
 import NeigeAuSol from "../components/shared/NeigeAuSol.vue";
-import { estPeriodeNoel, neigeActivee } from "../core/saison";
+import { estPeriodeNoel, decorationsActivees } from "../core/saison";
 
 // Période évaluée une fois au chargement, comme les flocons
 const periodeNoel = estPeriodeNoel();
-const neige = computed(() => periodeNoel && neigeActivee.value);
+const neige = computed(() => periodeNoel && decorationsActivees.value);
 
 const footerLinks = [
     {

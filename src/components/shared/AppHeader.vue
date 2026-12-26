@@ -4,7 +4,7 @@ import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import pages from "../../core/page";
 import { ICONE_GRELOT, ICONE_MARIE } from "../../core/icones";
-import { basculerNeige, estPeriodeNoel, neigeActivee } from "../../core/saison";
+import { basculerDecorations, estPeriodeNoel, decorationsActivees } from "../../core/saison";
 
 // Sur grand écran, le menu reste ouvert à côté du contenu
 const { lgAndUp } = useDisplay();
@@ -77,7 +77,7 @@ watch(themeMode, (mode) => {
     void theme.change(mode);
 });
 
-// Le bouton de la neige n'a de sens que pendant les fêtes
+// Le bouton des décorations n'a de sens que pendant les fêtes
 const periodeNoel = estPeriodeNoel();
 </script>
 
@@ -162,13 +162,13 @@ const periodeNoel = estPeriodeNoel();
                 </v-btn-toggle>
                 <v-btn
                     v-if="periodeNoel"
-                    :prepend-icon="neigeActivee ? 'mdi-snowflake-off' : 'mdi-snowflake'"
+                    :prepend-icon="decorationsActivees ? 'mdi-snowflake-off' : 'mdi-snowflake'"
                     variant="outlined"
                     size="small"
-                    class="app-drawer__neige"
-                    @click="basculerNeige"
+                    class="app-drawer__decorations"
+                    @click="basculerDecorations"
                 >
-                    {{ neigeActivee ? "Désactiver la neige" : "Activer la neige" }}
+                    {{ decorationsActivees ? "Désactiver les décorations" : "Activer les décorations" }}
                 </v-btn>
             </div>
         </template>
@@ -215,7 +215,7 @@ const periodeNoel = estPeriodeNoel();
     letter-spacing: normal;
 }
 
-.app-drawer__neige {
+.app-drawer__decorations {
     border-color: rgba(var(--v-border-color), var(--v-border-opacity));
     text-transform: none;
     letter-spacing: normal;
@@ -223,7 +223,7 @@ const periodeNoel = estPeriodeNoel();
 
 /* Assez haut pour le doigt sur les écrans tactiles */
 @media (pointer: coarse) {
-    .app-drawer__neige {
+    .app-drawer__decorations {
         min-height: 44px;
     }
 }

@@ -8,7 +8,7 @@ import AppHeader from "../src/components/shared/AppHeader.vue";
 import router from "../src/router";
 import pages from "../src/core/page";
 import { version } from "../src/version";
-import { neigeActivee } from "../src/core/saison";
+import { decorationsActivees } from "../src/core/saison";
 import { mountWithRouter } from "./helpers/mountPage";
 
 // AppHeader et MainLayout utilisent la mise en page Vuetify : ils doivent vivre dans un <v-app>
@@ -125,10 +125,10 @@ describe("App", () => {
         vi.useRealTimers();
     });
 
-    describe("bouton de la neige", () => {
+    describe("bouton des décorations", () => {
         afterEach(() => {
             vi.useRealTimers();
-            neigeActivee.value = true;
+            decorationsActivees.value = true;
         });
 
         const monterLe = (date: Date) => {
@@ -137,20 +137,21 @@ describe("App", () => {
             return mountApp("/");
         };
 
-        it("coupe et remet les flocons et la neige au sol, sans toucher à la guirlande", async () => {
+        it("coupe et remet la guirlande, les flocons et la neige au sol", async () => {
             const wrapper = await monterLe(new Date(2026, 11, 24, 12));
-            const bouton = wrapper.get(".app-drawer__neige");
-            expect(bouton.text()).toBe("Désactiver la neige");
+            const bouton = wrapper.get(".app-drawer__decorations");
+            expect(bouton.text()).toBe("Désactiver les décorations");
             expect(wrapper.find(".flocons").exists()).toBe(true);
 
             await bouton.trigger("click");
-            expect(bouton.text()).toBe("Activer la neige");
+            expect(bouton.text()).toBe("Activer les décorations");
             expect(wrapper.find(".flocons").exists()).toBe(false);
             expect(wrapper.find(".neige-au-sol").exists()).toBe(false);
-            expect(wrapper.find(".guirlande").exists()).toBe(true);
+            expect(wrapper.find(".guirlande").exists()).toBe(false);
             expect(localStorage.getItem("neige")).toBe("off");
 
             await bouton.trigger("click");
+            expect(wrapper.find(".guirlande").exists()).toBe(true);
             expect(wrapper.find(".flocons").exists()).toBe(true);
             expect(wrapper.find(".neige-au-sol").exists()).toBe(true);
             expect(localStorage.getItem("neige")).toBe("on");
@@ -161,12 +162,12 @@ describe("App", () => {
             localStorage.setItem("neige", "off");
             vi.resetModules();
             const saison = await import("../src/core/saison");
-            expect(saison.neigeActivee.value).toBe(false);
+            expect(saison.decorationsActivees.value).toBe(false);
         });
 
         it("n'apparaît pas le reste de l'année", async () => {
             const wrapper = await monterLe(new Date(2026, 6, 14, 12));
-            expect(wrapper.find(".app-drawer__neige").exists()).toBe(false);
+            expect(wrapper.find(".app-drawer__decorations").exists()).toBe(false);
             wrapper.unmount();
         });
     });
