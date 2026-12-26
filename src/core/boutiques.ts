@@ -411,7 +411,8 @@ export function articleRuban(
     }
     if (couleur === "bleuMoivre") return article(id, ["Ruban moivre bleu"]);
     if (couleur === "blanc" && matiere === "satin") return article(id, ["Ruban moivre blanc"]);
-    return article(id, [`Ruban de ${matiere}`]);
+    const nom = couleur?.replace(/[A-Z]/g, (lettre) => ` ${lettre.toLowerCase()}`).replace("fonce", "foncé");
+    return article(id, [`Ruban de ${matiere}${nom ? ` ${nom}` : ""}`]);
 }
 
 /** Liens directs vers un article, dans l'ordre des boutiques. */

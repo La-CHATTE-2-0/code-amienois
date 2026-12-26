@@ -4,6 +4,7 @@ import { useDisplay } from "vuetify";
 import FalucheComposee3D from "../../components/faluche3d/FalucheComposee3D.vue";
 import FichierFaluche from "../../components/faluche3d/FichierFaluche.vue";
 import FormulaireFaluche from "../../components/faluche3d/FormulaireFaluche.vue";
+import ListeCourses from "../../components/faluche3d/ListeCourses.vue";
 import LectureComposee from "../../components/faluche3d/LectureComposee.vue";
 import { composer } from "../../core/compositionFaluche";
 import { type Reponses, reponsesExemple, reponsesVierges } from "../../core/reponsesFaluche";
@@ -19,7 +20,7 @@ const defauts = {
 const reponses = ref<Reponses>(reponsesVierges());
 const composition = computed(() => composer(reponses.value));
 const choisie = ref("");
-const onglet = ref<"formulaire" | "lecture">("formulaire");
+const onglet = ref<"formulaire" | "lecture" | "courses">("formulaire");
 const faluche = useTemplateRef("faluche");
 
 /** Réponses d'avant l'exemple ou la remise à zéro, pour pouvoir y revenir. */
@@ -65,6 +66,7 @@ const pieceTouchee = computed({
                     <v-tabs v-model="onglet" grow color="secondary" class="mb-4 d-print-none">
                         <v-tab value="formulaire">Formulaire</v-tab>
                         <v-tab value="lecture">Lecture</v-tab>
+                        <v-tab value="courses">Courses</v-tab>
                     </v-tabs>
                     <v-window v-model="onglet" :touch="false">
                         <v-window-item value="formulaire" class="pt-2">
@@ -87,6 +89,9 @@ const pieceTouchee = computed({
                                 :choisie="choisie"
                                 @choisir="(cle) => faluche?.montrer(cle)"
                             />
+                        </v-window-item>
+                        <v-window-item value="courses">
+                            <ListeCourses :composition="composition" />
                         </v-window-item>
                     </v-window>
                 </div>
