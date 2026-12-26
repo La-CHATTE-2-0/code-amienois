@@ -4,7 +4,6 @@ export interface Province {
     couleurs: string[];
     /** Présente dans la liste de faluche.app, vers laquelle le code renvoie, mais pas à l'article 10. */
     horsCode?: boolean;
-    note?: string;
 }
 
 export interface Ville extends Province {
@@ -15,15 +14,12 @@ export interface Ville extends Province {
 
 const teintes = (noms: string) => noms.split(" ").map((nom) => COULEURS[nom as NomCouleur]);
 
-type Precisions = { note?: string; etude?: string[] };
-type LigneProvince = [nom: string, couleurs: string, precisions?: Precisions];
+type Precisions = { etude?: string[] };
+type LigneProvince = [nom: string, couleurs: string];
 type LigneVille = [province: string, couleurs: string, villes: string[], precisions?: Precisions];
 
 const provinces = (lignes: LigneProvince[], horsCode?: boolean) =>
-    lignes.map(([nom, couleurs, precisions]): [string, Province] => [
-        nom,
-        { couleurs: teintes(couleurs), horsCode, ...precisions },
-    ]);
+    lignes.map(([nom, couleurs]): [string, Province] => [nom, { couleurs: teintes(couleurs), horsCode }]);
 const villes = (lignes: LigneVille[], horsCode?: boolean) =>
     lignes.flatMap(([province, couleurs, noms, precisions]) =>
         noms.map((nom): [string, Ville] => [nom, { province, couleurs: teintes(couleurs), horsCode, ...precisions }]),
@@ -83,7 +79,7 @@ const PROVINCES_AUTRES: LigneProvince[] = [
     ["Maine", "rouge or"],
     ["Occitanie", "rouge jaune"],
     ["Orléanais", "bleu or"],
-    ["Poitou", "rouge or", { note: "Rubans tressés à Poitiers" }],
+    ["Poitou", "rouge or"],
     ["Provence", "jaune rouge"],
     ["Saintonge", "bleu blanc"],
     ["Savoie", "rouge blanc"],
@@ -144,14 +140,14 @@ const VILLES_AUTRES: LigneVille[] = [
     ["Orléanais", "rouge or", ["Orléans"]],
     ["Périgord", "rouge blanc", ["Périgueux"]],
     ["Poitou", "blanc noir", ["Niort"]],
-    ["Poitou", "bleuRoi rouge", ["Poitiers"], { etude: teintes("noir blanc bleu"), note: "Rubans tressés à Poitiers" }],
+    ["Poitou", "bleuRoi rouge", ["Poitiers"], { etude: teintes("noir blanc bleu") }],
     ["Provence", "jaune rouge", ["Aix-en-Provence"]],
     ["Provence", "rouge or", ["Avignon"]],
     ["Provence", "bleuRoi jaune", ["Cannes"]],
     ["Provence", "rouge blanc", ["Draguignan"]],
     ["Provence", "bleu blanc", ["Marseille"]],
     ["Provence", "bleu jaune", ["Toulon"]],
-    ["Provence", "rouge blanc rouge", ["Saint-Tropez"], { note: "Ou bleu et or, selon l'hôpital de naissance" }],
+    ["Provence", "rouge blanc rouge", ["Saint-Tropez"]],
     ["Saintonge", "bleu jaune", ["Royan"]],
     ["Savoie", "rouge jaune", ["Aix-les-Bains"]],
     ["Savoie", "bleu blanc", ["Albertville"]],

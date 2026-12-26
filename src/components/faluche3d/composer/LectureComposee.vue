@@ -17,7 +17,7 @@ const ZONES: Record<Zone, string> = {
     ordres: "Ordres",
 };
 const blocs = computed(() => {
-    const aVoir = props.lignes.filter(({ statut }) => statut === "choix");
+    const aVoir = props.lignes.filter(({ aConfirmer }) => aConfirmer);
     const zones = Object.entries(ZONES).map(([zone, titre]) => ({
         titre,
         lignes: props.lignes.filter((ligne) => ligne.zone === zone && !aVoir.includes(ligne)),
@@ -43,16 +43,16 @@ watch(
         </p>
         <template v-for="{ titre, lignes: contenu } in blocs" :key="titre">
             <h2 class="lecture__zone">{{ titre }}</h2>
-            <v-list lines="three" density="compact" bg-color="transparent" class="fiche-cadre py-0">
+            <v-list density="compact" bg-color="transparent" class="fiche-cadre py-0">
                 <v-list-item
                     v-for="(ligne, i) in contenu"
                     :key="`${ligne.cle} ${i}`"
-                    :title="ligne.quoi"
                     :active="!!ligne.cle && ligne.cle === choisie"
                     v-on="ligne.cle ? { click: () => emit('choisir', ligne.cle) } : {}"
                 >
-                    <p class="lecture__sens">{{ ligne.sens }}</p>
-                    <p class="lecture__source text-medium-emphasis">{{ ligne.source }}</p>
+                    <p class="lecture__sens">
+                        <strong>{{ ligne.quoi }}</strong> : {{ ligne.sens }}.
+                    </p>
                 </v-list-item>
             </v-list>
         </template>
@@ -68,13 +68,6 @@ watch(
 
 .lecture__sens {
     margin: 4px 0;
-    font-size: 0.9375rem;
-    line-height: 1.4;
-}
-
-.lecture__source {
-    margin: 0;
-    font-size: 0.8125rem;
     line-height: 1.5;
 }
 </style>

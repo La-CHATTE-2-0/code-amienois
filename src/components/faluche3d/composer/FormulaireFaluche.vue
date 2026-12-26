@@ -419,7 +419,7 @@ const defauts = {
                                             </template>
                                         </v-checkbox>
                                         <NombreInsigne
-                                            v-if="insigne.plusieurs && reponses.insignes.includes(cle)"
+                                            v-if="insigne.pluriel && reponses.insignes.includes(cle)"
                                             :nom="insigne.nom"
                                             :model-value="reponses.nombres[cle]"
                                             @update:model-value="(nombre) => compterFois(cle, nombre)"

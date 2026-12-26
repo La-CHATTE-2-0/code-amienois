@@ -16,7 +16,7 @@ export const CROIX: Record<string, Croix> = {
     medecine: { nom: "Médecine", ruban: "medecine", filieres: ["medecine"] },
     pharmacie: { nom: "Pharmacie", ruban: "pharmacie", filieres: ["pharmacie"] },
     interVelours: {
-        nom: "Inter-Velours (sage-femme et paramédical)",
+        nom: "Inter-Velours (sage-femme)",
         ruban: "sageFemme",
         filieres: ["sageFemme", "infirmier", "kine", "paramedical"],
     },
@@ -85,7 +85,7 @@ export const BOURREAUX: Record<string, Bourreau> = {
         ],
     },
     sageFemme: {
-        nom: "Sage-femme",
+        nom: "Inter-Velours (sage-femme)",
         filiere: "sageFemme",
         pointe: 14.5,
         pieces: [...deuxZeros(16.3), ...hacheEtBouteille(48)],
@@ -145,27 +145,23 @@ export const ROLES_ACTIFS: Record<string, string> = {
 export interface Ordre {
     nom: string;
     sens: string;
-    port: string;
 }
 
 /** Page « Ordres » du code. */
 export const ORDRES: Record<string, Ordre> = {
     buffalo: {
         nom: "Buffalos",
-        sens: "Boivent toujours de leur mauvaise main",
-        port: "Sou troué orné d'une tête de vache et trois cordelettes tressées, vert bouteille, orge et argent, avec une mignonnette",
+        sens: "boivent toujours de leur mauvaise main",
     },
     odt: {
         nom: "Tocards (ODT)",
-        sens: "Assument d'être de véritables tocards",
-        port: "Ruban écossais aux lettres ODT",
+        sens: "assument d'être de véritables tocards",
     },
     bisounours: {
         nom: "Bisounours",
-        sens: "Incapables de refuser un câlin",
-        port: "Nounours sur ruban arc-en-ciel",
+        sens: "incapables de refuser un câlin",
     },
-    charlottes: { nom: "Charlottes", sens: "Refus du potager", port: "Nœud noir, pendu à l'arrière" },
+    charlottes: { nom: "Charlottes", sens: "refusent le potager" },
 };
 
 export const GRELOTS: Record<string, string> = {

@@ -98,7 +98,7 @@ const parAnnee = <T>(lire: Lire<T>): Lire<Record<number, T>> =>
         Array.from({ length: ANNEES_MAX }, (_, i) => String(i + 1)),
         lire,
     );
-const enPlusieurs = ["hache", ...Object.keys(INSIGNES).filter((cle) => INSIGNES[cle].plusieurs)];
+const enPlusieurs = ["hache", ...Object.keys(INSIGNES).filter((cle) => INSIGNES[cle].pluriel)];
 
 /** Chaque réponse a sa règle. Une réponse absente, d'un fichier plus ancien par exemple, reste comme sur une faluche vierge. */
 const objet =

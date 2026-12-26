@@ -95,7 +95,7 @@ describe("composition de la faluche", () => {
         const courte = avec("17", "21", "98", "01", "09");
         expect(courte).toEqual(avec("2017", "2021", "1998", "2001", "2009"));
         expect(courte.assos[0].annees).toEqual(["98", "99", "00", "01"]);
-        expect(courte.lignes.map(({ sens }) => sens)).toContain("Bac obtenu en 2017");
+        expect(courte.lignes.map(({ sens }) => sens)).toContain("bac scientifique, spécialité SVT obtenu en 2017");
         expect(avec("201", "2", "20 17", "abc", "1900")).toEqual(avec("", "", "", "", ""));
     });
 
@@ -116,6 +116,40 @@ describe("composition de la faluche", () => {
             c.retraite!,
         ];
         expect(cles(c.lignes)).toEqual(expect.arrayContaining([...cles(montees), "elu"]));
+    });
+});
+
+describe("textes de la lecture", () => {
+    const lues = (r: Partial<Reponses>) => exemple(r).lignes.map(({ quoi, sens }) => `${quoi} : ${sens}`);
+
+    it("une phrase courte par pièce, qui parle de la personne", () => {
+        const textes = lues({
+            filiere: "sageFemme",
+            annee: 2,
+            fois: { 2: 2 },
+            cousueAnnee: 23,
+            cousueBizut: true,
+            role: "gm",
+            assos: [asso("AESFA", { role: "tresorier", de: 21, a: 22 })],
+            nombres: { hache: 2 },
+        });
+        expect(textes).toEqual(
+            expect.arrayContaining([
+                "Circulaire en velours fiolet : Sage-femme",
+                "Moivre bleu : études dans le public",
+                "Étoile argentée : a redoublé sa 2e année",
+                "Ciseaux : a cousu ses rubans en 2023, encore bizut",
+                "2 haches : deux prises de guerre",
+                "AESFA : trésorier, de 2021 à 2022",
+                "Croix : Grand Maître Inter-Velours (sage-femme), en activité",
+            ]),
+        );
+        expect(textes.filter((texte) => /article \d|code/i.test(texte))).toEqual([]);
+    });
+
+    it("le bourreau Inter-Velours est nommé comme sa croix", () => {
+        const [texte] = lues({ filiere: "kine", role: "bourreau" }).filter((x) => x.startsWith("Ruban de bourreau"));
+        expect(texte).toBe("Ruban de bourreau : bourreau Inter-Velours (sage-femme), en activité");
     });
 });
 
@@ -143,7 +177,7 @@ describe("villes et associations", () => {
     it("toutes les villes de naissance se montent ; une province sans couleurs connues est signalée", () => {
         for (const villeNaissance of Object.keys(VILLES)) {
             const { villes, lignes } = vierge({ villeNaissance });
-            const manque = lignes.some(({ statut }) => statut === "choix");
+            const manque = lignes.some(({ aConfirmer }) => aConfirmer);
             expect(villes, villeNaissance).toHaveLength(manque ? 1 : 2);
         }
     });
@@ -159,7 +193,7 @@ describe("villes et associations", () => {
         for (const [role, broche] of Object.entries(BROCHES)) expect(portee({ role }).broche).toBe(broche);
         expect(portee({ role: "bureau" }).broche).toBeNull();
         const aChoisir = (role: string) =>
-            exemple({ assos: [asso("AEPA", { role })] }).lignes.some(({ statut }) => statut === "choix");
+            exemple({ assos: [asso("AEPA", { role })] }).lignes.some(({ aConfirmer }) => aConfirmer);
         expect([aChoisir(""), aChoisir("bureau")]).toEqual([true, false]);
         expect(portee({ de: "2019", a: "2021" }).annees).toEqual(["19", "20", "21"]);
         expect(portee({ de: "2021", a: "2019" }).annees).toEqual(["21"]);
@@ -170,7 +204,7 @@ describe("villes et associations", () => {
         expect(exemple({ devise: "Dura lex, sed l'été" }).devise).toEqual(["DURA", "LEX", "SED", "L", "ETE"]);
         const grecque = exemple({ devise: "γνῶθι" });
         expect(grecque.devise).toEqual([]);
-        expect(grecque.lignes.some(({ quoi, statut }) => quoi.includes("grec") && statut === "choix")).toBe(true);
+        expect(grecque.lignes.some(({ quoi, aConfirmer }) => quoi.includes("grec") && aConfirmer)).toBe(true);
     });
 });
 
@@ -197,7 +231,7 @@ describe("velours", () => {
         // L'ancre ne se cumule pas, l'épée n'est pas cochée
         expect(["ins_ancre", "ins_epee"].map(fois)).toEqual([1, 0]);
         expect(lignes.filter(({ cle }) => cle === "ins_champagne").map(({ quoi }) => quoi)).toEqual([
-            "Bouteille de champagne ×3",
+            "3 bouteilles de champagne",
         ]);
     });
 
@@ -243,7 +277,7 @@ describe("croix, bourreau et évêque", () => {
             expect(!!croix, filiere).toBe(!!croixDe(filiere));
             if (!croix)
                 expect(
-                    lignes.some(({ zone, statut }) => zone === "croix" && statut === "choix"),
+                    lignes.some(({ zone, aConfirmer }) => zone === "croix" && aConfirmer),
                     filiere,
                 ).toBe(true);
         }
@@ -295,13 +329,6 @@ describe("croix, bourreau et évêque", () => {
 });
 
 describe("ordres et Honoris Causa", () => {
-    it("le nœud des Charlottes pend à l'arrière, pas dans la partie officielle", () => {
-        const quoi = (ordres: string[]) => exemple({ ordres }).lignes.map((ligne) => ligne.quoi);
-        expect(quoi(["charlottes"])).toContain("Charlottes");
-        expect(quoi(["charlottes"])).not.toContain("Dans la partie officielle");
-        expect(quoi(["charlottes", "odt"])).toContain("Dans la partie officielle");
-    });
-
     it("le grelot prend les couleurs des deux filières", () => {
         const [chevalier] = exemple({ grelot: "chevalier", grelotFiliere: "sciences" }).ordres;
         expect(chevalier).toMatchObject({
