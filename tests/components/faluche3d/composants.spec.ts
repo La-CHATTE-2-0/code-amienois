@@ -6,9 +6,10 @@ import PartagerFaluche from "../../../src/components/faluche3d/composer/Partager
 import Faluche3D from "../../../src/components/faluche3d/reading/Faluche3D.vue";
 import { composer } from "../../../src/core/compositionFaluche";
 import { etapes } from "../../../src/core/lectureFaluche";
-import { reponsesExemple, reponsesVierges } from "../../../src/core/reponsesFaluche";
+import { reponsesVierges } from "../../../src/core/reponsesFaluche";
 import { telecharger } from "../../../src/core/telecharger";
 import { simulerPinceau } from "../../helpers/faluche3d";
+import { reponsesExemple } from "../../helpers/reponses";
 
 const scenes = vi.hoisted(() => ({ composeur: vi.fn(), lecture: vi.fn() }));
 vi.mock("../../../src/components/faluche3d/composer/sceneComposeur", () => ({ creerScene: scenes.composeur }));

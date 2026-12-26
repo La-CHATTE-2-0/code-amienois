@@ -4,13 +4,8 @@ import { composer } from "../../src/core/compositionFaluche";
 import { COULEURS } from "../../src/core/couleursFaluche";
 import { ANNEES_MAX, CURSUS, sigleAnnee } from "../../src/core/cursus";
 import { FILIERES } from "../../src/core/filieres";
-import {
-    type AutresEtudes,
-    autresEtudesVierges,
-    type Reponses,
-    reponsesExemple,
-    reponsesVierges,
-} from "../../src/core/reponsesFaluche";
+import { type AutresEtudes, autresEtudesVierges, type Reponses, reponsesVierges } from "../../src/core/reponsesFaluche";
+import { reponsesExemple } from "../helpers/reponses";
 
 const vierge = (r: Partial<Reponses> = {}) => composer({ ...reponsesVierges(), regiment: "RI", ...r }).circulaire;
 const exemple = (r: Partial<Reponses> = {}) => composer({ ...reponsesExemple(), ...r }).circulaire;

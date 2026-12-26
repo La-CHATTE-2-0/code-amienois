@@ -6,10 +6,11 @@ import OuTrouver from "../../../src/components/faluche3d/composer/OuTrouver.vue"
 import { articleEcusson, articleInsigne } from "../../../src/core/boutiques";
 import { composer } from "../../../src/core/compositionFaluche";
 import { ecrireFaluche, lienFaluche } from "../../../src/core/fichierFaluche";
-import { autresEtudesVierges, reponsesExemple, reponsesVierges } from "../../../src/core/reponsesFaluche";
+import { autresEtudesVierges, reponsesVierges } from "../../../src/core/reponsesFaluche";
 import { etapes } from "../../../src/core/lectureFaluche";
 import ComposerFaluche from "../../../src/pages/ressources/ComposerFaluche.vue";
 import { mountWithRouter } from "../../helpers/mountPage";
+import { reponsesExemple } from "../../helpers/reponses";
 
 enableAutoUnmount(afterEach);
 beforeEach(() => {
@@ -29,14 +30,19 @@ describe("page « Monter sa faluche »", () => {
         expect(wrapper.text()).toContain("La vue 3D n'est pas disponible");
         expect(wrapper.text()).toContain("Ta faluche est vierge");
 
-        await appuyer(wrapper, "Voir un exemple");
-        expect(wrapper.findComponent(LectureComposee).text()).toContain("Caducée Pharmacie");
+        const lecture = () => wrapper.findComponent(LectureComposee).text();
+        await appuyer(wrapper, "Exemple aléatoire");
+        const premier = lecture();
+        expect(premier).toContain("Emblème de la filière");
+        await appuyer(wrapper, "Exemple aléatoire");
+        const second = lecture();
+        expect(second).not.toBe(premier);
 
         await appuyer(wrapper, "Tout réinitialiser");
         expect(wrapper.text()).toContain("Ta faluche est vierge");
 
         await appuyer(wrapper, "Annuler");
-        expect(wrapper.findComponent(LectureComposee).text()).toContain("Caducée Pharmacie");
+        expect(lecture()).toBe(second);
     });
 });
 
@@ -60,6 +66,13 @@ describe("fichier d'une faluche", () => {
         const { ouvrir, lecture } = await monter();
         await ouvrir(ecrireFaluche({ ...reponsesVierges(), filiere: "pharmacie" }));
         expect(lecture()).toContain("Caducée Pharmacie");
+    });
+
+    it("un exemple qui n'a pas changé est remplacé sans demander", async () => {
+        const { wrapper, ouvrir, lecture } = await monter();
+        await appuyer(wrapper, "Exemple aléatoire");
+        await ouvrir(ecrireFaluche({ ...reponsesVierges(), initiales: "ZZ" }));
+        expect(lecture()).toContain("Initiales ZZ");
     });
 
     it("sinon, la page demande avant de remplacer", async () => {

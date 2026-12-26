@@ -11,12 +11,17 @@ import {
     nomFichier,
     TAILLE_MAX,
 } from "../../../core/fichierFaluche";
-import { type Reponses, reponsesExemple, reponsesMaraicheh, reponsesVierges } from "../../../core/reponsesFaluche";
+import { type Reponses, reponsesMaraicheh, reponsesVierges } from "../../../core/reponsesFaluche";
 import { telecharger } from "../../../core/telecharger";
 import type { Photographier } from "./imageFaluche";
 import PartagerFaluche from "./PartagerFaluche.vue";
 
-const props = defineProps<{ reponses: Reponses; photographier: Photographier }>();
+const props = defineProps<{
+    reponses: Reponses;
+    /** Dernier exemple affiché, tel qu'il était avant les changements. */
+    exemple?: Reponses;
+    photographier: Photographier;
+}>();
 const emit = defineEmits<{ ouvrir: [reponses: Reponses] }>();
 
 const champ = useTemplateRef("champ");
@@ -41,8 +46,8 @@ async function recevoir(lire: () => FalucheLue | Promise<FalucheLue>) {
         lue.value = await lire();
         // Rien à perdre : faluche vierge, exemple, ou même faluche
         const actuelle = ecrireFaluche(props.reponses);
-        const connues = [reponsesVierges(), reponsesExemple(), reponsesMaraicheh(), lue.value.reponses];
-        if (connues.some((x) => ecrireFaluche(x) === actuelle)) ouvrir();
+        const connues = [reponsesVierges(), props.exemple, reponsesMaraicheh(), lue.value.reponses];
+        if (connues.some((x) => x && ecrireFaluche(x) === actuelle)) ouvrir();
         else demande.value = true;
     } catch (erreur) {
         dire(erreur instanceof ErreurFichier ? erreur.message : "Cette faluche n'a pas pu être lue.");

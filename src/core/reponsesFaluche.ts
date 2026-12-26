@@ -167,28 +167,6 @@ export const reponsesVierges = (): Reponses => ({
     ordres: [],
 });
 
-export const reponsesExemple = (): Reponses => ({
-    ...reponsesVierges(),
-    filiere: "pharmacie",
-    annee: 4,
-    fois: { 3: 2 },
-    concours: true,
-    initiales: "AD",
-    bac: "S-SVT",
-    bacAnnee: 2016,
-    villeEtude: "Amiens",
-    villeNaissance: "Saint-Quentin",
-    assos: [{ ...associationVierge(), nom: "AEPA" }],
-    role: "gm",
-    anatomie: "oppose",
-    couple: "celibataire",
-    integre: "oui",
-    integrateur: true,
-    cousue: true,
-    cousueAnnee: 2019,
-    guerre: true,
-});
-
 /** Faluche de Le MaraiCHEH : seulement ce que montre et explique la page « Lire une faluche ». */
 export const reponsesMaraicheh = (): Reponses => ({
     ...reponsesVierges(),

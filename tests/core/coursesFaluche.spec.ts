@@ -5,7 +5,8 @@ import { listeCourses } from "../../src/core/coursesFaluche";
 import { ORDRES } from "../../src/core/croixFaluche";
 import { FILIERES } from "../../src/core/filieres";
 import { INSIGNES } from "../../src/core/insignesVelours";
-import { associationVierge, type Reponses, reponsesExemple, reponsesVierges } from "../../src/core/reponsesFaluche";
+import { associationVierge, type Reponses, reponsesVierges } from "../../src/core/reponsesFaluche";
+import { reponsesExemple } from "../helpers/reponses";
 
 const courses = (reponses: Partial<Reponses>) => listeCourses(composer({ ...reponsesVierges(), ...reponses }));
 const nombres = (reponses: Partial<Reponses>) =>

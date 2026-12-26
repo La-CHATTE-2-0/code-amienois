@@ -4,8 +4,8 @@ import { articleEcusson, articleInsigne, articleRuban, liensArticle } from "../.
 import { composer } from "../../src/core/compositionFaluche";
 import { FILIERES } from "../../src/core/filieres";
 import { INSIGNES } from "../../src/core/insignesVelours";
-import { reponsesExemple } from "../../src/core/reponsesFaluche";
 import { PROVINCES, VILLES } from "../../src/core/villesFaluche";
+import { reponsesExemple } from "../helpers/reponses";
 
 const boutiques = (article: ReturnType<typeof articleInsigne>) =>
     liensArticle(article!).map(({ boutique }) => boutique);

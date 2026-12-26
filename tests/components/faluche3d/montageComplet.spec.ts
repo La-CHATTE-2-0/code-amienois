@@ -11,11 +11,11 @@ import {
     associationVierge,
     autresEtudesVierges,
     type Reponses,
-    reponsesExemple,
     reponsesMaraicheh,
     reponsesVierges,
 } from "../../../src/core/reponsesFaluche";
 import { preparerOutils, simulerPinceau, simulerReseau } from "../../helpers/faluche3d";
+import { reponsesExemple } from "../../helpers/reponses";
 
 let atelier: Awaited<ReturnType<typeof preparerOutils>>;
 beforeEach(async () => {

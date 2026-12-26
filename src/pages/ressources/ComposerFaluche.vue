@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from "vue";
+import { computed, ref, shallowRef, useTemplateRef } from "vue";
 import { useDisplay } from "vuetify";
 import FalucheComposee3D from "../../components/faluche3d/composer/FalucheComposee3D.vue";
 import FichierFaluche from "../../components/faluche3d/composer/FichierFaluche.vue";
@@ -7,7 +7,8 @@ import FormulaireFaluche from "../../components/faluche3d/composer/FormulaireFal
 import ListeCourses from "../../components/faluche3d/composer/ListeCourses.vue";
 import LectureComposee from "../../components/faluche3d/composer/LectureComposee.vue";
 import { composer } from "../../core/compositionFaluche";
-import { type Reponses, reponsesExemple, reponsesVierges } from "../../core/reponsesFaluche";
+import { exempleAuHasard } from "../../core/exempleFaluche";
+import { type Reponses, reponsesVierges } from "../../core/reponsesFaluche";
 
 /** Boutons neutres : l'or du site marque seulement ce qui est choisi. */
 const defauts = {
@@ -32,6 +33,12 @@ function remplacer(nouvelles: Reponses, garder: Reponses | null) {
     faluche.value?.voirEntiere();
 }
 
+const exemple = shallowRef<Reponses>();
+function montrerExemple() {
+    exemple.value = exempleAuHasard(reponses.value.filiere);
+    remplacer(structuredClone(exemple.value), reponses.value);
+}
+
 // Sur téléphone, toucher la faluche ne fait pas quitter le formulaire
 const { mdAndUp } = useDisplay();
 const pieceTouchee = computed({
@@ -51,6 +58,7 @@ const pieceTouchee = computed({
                 <FichierFaluche
                     class="composer__fichier"
                     :reponses="reponses"
+                    :exemple="exemple"
                     :photographier="(largeur, hauteur) => faluche?.photographier(largeur, hauteur)"
                     @ouvrir="(lues) => remplacer(lues, reponses)"
                 />
@@ -70,9 +78,7 @@ const pieceTouchee = computed({
                                 <v-btn variant="outlined" @click="remplacer(reponsesVierges(), reponses)"
                                     >Tout réinitialiser</v-btn
                                 >
-                                <v-btn variant="outlined" @click="remplacer(reponsesExemple(), reponses)"
-                                    >Voir un exemple</v-btn
-                                >
+                                <v-btn variant="outlined" @click="montrerExemple">Exemple aléatoire</v-btn>
                                 <v-btn v-if="precedentes" variant="text" @click="remplacer(precedentes, null)"
                                     >Annuler</v-btn
                                 >

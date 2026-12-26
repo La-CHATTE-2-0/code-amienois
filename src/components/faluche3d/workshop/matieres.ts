@@ -34,6 +34,12 @@ export function textureDe(toile: HTMLCanvasElement): CanvasTexture {
     return texture;
 }
 
+/** Libère une matière et ses images. */
+function liberer(matiere: Material) {
+    for (const valeur of Object.values(matiere)) if (valeur?.isTexture) valeur.dispose();
+    matiere.dispose();
+}
+
 /** Métaux, émail et tissus. Chaque matière n'est créée qu'une fois. */
 export class Matieres {
     private readonly cache = new Map<string, Material>();
@@ -202,12 +208,17 @@ export class Matieres {
         };
     }
 
+    oublierEcusson(nom: string) {
+        for (const cle of [`face ${nom}`, `tranche ${nom}`]) {
+            const matiere = this.cache.get(cle);
+            if (matiere) liberer(matiere);
+            this.cache.delete(cle);
+        }
+    }
+
     detruire() {
         const matieres = [this.coiffe, this.bandeau, this.tete, this.email, this.vernis, this.noeud];
-        for (const matiere of [...matieres, ...this.cache.values()]) {
-            for (const valeur of Object.values(matiere)) if (valeur?.isTexture) valeur.dispose();
-            matiere.dispose();
-        }
+        for (const matiere of [...matieres, ...this.cache.values()]) liberer(matiere);
         for (const carte of this.cartes.values()) carte.dispose();
     }
 }

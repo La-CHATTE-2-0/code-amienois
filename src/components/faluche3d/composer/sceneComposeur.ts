@@ -45,6 +45,10 @@ export interface SceneComposeur {
 /** Écart à partir duquel une pièce est hors de vue, en radians. */
 const HORS_DE_VUE = MathUtils.degToRad(55);
 
+/** Demandes rapprochées, à la frappe ou en appuyant vite : on attend une courte pause avant de monter la faluche. */
+const RAPPROCHEES = 500;
+const PAUSE = 200;
+
 export async function creerScene(
     canvas: HTMLCanvasElement,
     surToucher: (cle: string, article: Article | null) => void,
@@ -70,6 +74,9 @@ export async function creerScene(
 
     /** Rang du dernier montage demandé. */
     let demande = 0;
+    let derniereDemande = -Infinity;
+    /** Fin du montage en cours : un seul à la fois. */
+    let montageEnCours: Promise<unknown> = Promise.resolve();
     let detruite = false;
 
     // Le velours tombe sur l'oreille gauche (1) ou se tient droit (0), avec tout ce qui y est cousu
@@ -115,18 +122,38 @@ export async function creerScene(
     redimensionner();
     pilote.placer(orbiteDe(vueEnsemble(), camera));
 
-    return {
-        async composer(composition) {
-            const numero = ++demande;
-            await Promise.all([bibliotheque.charger(piecesDe(composition)), ecussons.charger(ecussonsDe(composition))]);
-            if (numero !== demande || detruite) return;
+    /** perimee : une autre faluche est demandée, celle-ci ne sert plus. */
+    async function composer(
+        composition: Composition,
+        pause: number,
+        perimee: () => boolean,
+    ): Promise<Bilan | undefined> {
+        if (perimee()) return;
+        await new Promise((suite) => setTimeout(suite, pause));
+        if (perimee()) return;
+        const lieux = ecussonsDe(composition);
+        await Promise.all([bibliotheque.charger(piecesDe(composition)), ecussons.charger(lieux)]);
+        if (perimee()) return;
 
-            matieres.teindreVelours(composition.velours);
-            const montage = monter(composition, outils);
-            const nouvelles = pieces.remplacer(montage.pieces);
-            pencherVelours();
-            boucle.reveiller();
-            return { ...montage.ajustements, nouvelles, incomplet: bibliotheque.manquants.size > 0 };
+        matieres.teindreVelours(composition.velours);
+        const montage = monter(composition, outils);
+        const nouvelles = pieces.remplacer(montage.pieces);
+        ecussons.alleger(lieux);
+        pencherVelours();
+        boucle.reveiller();
+        return { ...montage.ajustements, nouvelles, incomplet: bibliotheque.manquants.size > 0 };
+    }
+
+    return {
+        composer(composition) {
+            const numero = ++demande;
+            const perimee = () => numero !== demande || detruite;
+            const maintenant = performance.now();
+            const pause = maintenant - derniereDemande < RAPPROCHEES ? PAUSE : 0;
+            derniereDemande = maintenant;
+            const montage = montageEnCours.then(() => composer(composition, pause, perimee));
+            montageEnCours = montage.catch(() => {});
+            return montage;
         },
         aller: (vue) => pilote.cadrer(vue === "ensemble" ? vueEnsemble() : VUES[vue]),
         montrer(cle) {

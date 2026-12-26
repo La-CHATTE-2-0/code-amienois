@@ -17,11 +17,11 @@ import {
     associationVierge,
     autresEtudesVierges,
     type Reponses,
-    reponsesExemple,
     reponsesMaraicheh,
     reponsesVierges,
     villeVierge,
 } from "../../src/core/reponsesFaluche";
+import { reponsesExemple } from "../helpers/reponses";
 
 const remplie = (): Reponses => ({
     ...reponsesExemple(),
