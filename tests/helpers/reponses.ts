@@ -12,7 +12,7 @@ export const reponsesExemple = (): Reponses => ({
     bacAnnee: 2016,
     villeEtude: "Amiens",
     villeNaissance: "Saint-Quentin",
-    assos: [{ ...associationVierge(), nom: "AEPA" }],
+    assos: [{ ...associationVierge(), nom: "AEPA", role: "membre" }],
     role: "gm",
     anatomie: "oppose",
     couple: "celibataire",

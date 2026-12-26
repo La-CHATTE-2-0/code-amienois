@@ -115,7 +115,6 @@ export const ASSOS_MAX = 5;
 export const ANNEES_ASSO = 6;
 
 export const ROLES_ASSO: Record<string, string> = {
-    "": "Sans rôle",
     membre: "Membre actif ou chargé de mission",
     bureau: "Vice-président (bureau)",
     president: "Président",

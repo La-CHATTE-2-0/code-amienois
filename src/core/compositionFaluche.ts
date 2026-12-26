@@ -259,14 +259,13 @@ function composerAssos(r: Reponses, dire: Dire): RubanAsso[] {
                 const etoile = role === "membre" ? "Étoile argentée" : "Étoile dorée";
                 const quoi = broche ? `Broche ${ROLES_ASSO[role].toLowerCase()}` : etoile;
                 dire(cle, "rubans", quoi, `${ROLES_ASSO[role]}, ${nom}`, "Article 10");
+            } else {
+                const sens = "Choisis ton rôle : il donne la broche ou l'étoile du ruban";
+                dire(cle, "rubans", `Rôle dans l'association ${nom}`, sens, "Article 10", "choix");
             }
             if (annees.length) {
                 const quoi = `Année${annees.length > 1 ? "s" : ""} ${annees.join(", ")}`;
                 dire(cle, "rubans", quoi, `Années passées dans l'association ${nom}`, "Article 10");
-            }
-            if (!role && !annees.length) {
-                const sens = `Pas de rôle dans l'association ${nom} : ni broche, ni étoile, ni année`;
-                dire(cle, "rubans", "Ruban d'association nu", sens, "Article 10");
             }
             return { ...ASSOS[nom], cle, role, broche, annees };
         });

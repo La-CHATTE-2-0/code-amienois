@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ASSOS } from "../../src/core/associationsFaluche";
+import { ASSOS, ROLES_ASSO } from "../../src/core/associationsFaluche";
 import { BACS, peutEtreParfait, SURNOM_MAX } from "../../src/core/circulaireFaluche";
 import { composer } from "../../src/core/compositionFaluche";
 import { croixDe } from "../../src/core/croixFaluche";
@@ -88,7 +88,7 @@ describe("exemple au hasard", () => {
             fautifs((r) => r.villeEtude === "Amiens" || !(r.assos.length || ["bourreau", "eveque"].includes(r.role))),
         ).toEqual([]);
         expect(tirages.some(({ r }) => r.villeEtude !== "Amiens" && porteCroix(r))).toBe(true);
-        expect(fautifs((r) => r.assos.every(({ nom }) => ASSOS[nom]))).toEqual([]);
+        expect(fautifs((r) => r.assos.every(({ nom, role }) => ASSOS[nom] && ROLES_ASSO[role]))).toEqual([]);
         // On est Grand Chambellan avant d'être Grand Maître
         expect(fautifs((r) => !(r.retraite === "gm" && croix.includes(r.role)))).toEqual([]);
     });
