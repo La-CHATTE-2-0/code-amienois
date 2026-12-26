@@ -4,6 +4,7 @@ import { VILLES_PLUS } from "./compositionFaluche";
 import { BOURREAUX, CROIX, GRELOTS, ORDRES, ROLES_ACTIFS } from "./croixFaluche";
 import { ANNEES_MAX } from "./cursus";
 import { DRAPEAUX } from "./drapeaux";
+import { abreger, developper } from "./ecritureCourte";
 import { FILIERES, RATTACHEMENTS, SPECIALITES } from "./filieres";
 import { EXEMPLAIRES_MAX, INSIGNES } from "./insignesVelours";
 import {
@@ -20,7 +21,7 @@ import { VILLES } from "./villesFaluche";
 
 const FORMAT = "faluche-code-amienois";
 /** Début de l'ancre d'un lien qui contient une faluche. */
-export const ANCRE_FALUCHE = "#faluche=";
+export const ANCRE_FALUCHE = "#f";
 /** À augmenter si une réponse change de nom ou de sens, en convertissant les anciens fichiers. */
 const VERSION = 1;
 /** En octets : une faluche très remplie en fait moins de 10 000. */
@@ -206,12 +207,16 @@ export interface FalucheLue {
 }
 
 /** Lit un fichier, qui peut venir de n'importe qui : seuls les choix du formulaire sont gardés. */
-export function lireFaluche(contenu: string, source = "Ce fichier"): FalucheLue {
+export function lireFaluche(contenu: string): FalucheLue {
+    return lire(() => JSON.parse(contenu), "Ce fichier");
+}
+
+function lire(ouvrir: () => unknown, source: string): FalucheLue {
     let fichier: unknown;
     try {
-        fichier = JSON.parse(contenu);
+        fichier = ouvrir();
     } catch {
-        // Traité comme un fichier d'une autre sorte
+        // Traité comme un contenu d'une autre sorte
     }
     if (!estObjet(fichier) || fichier.format !== FORMAT || !Number.isInteger(fichier.version)) {
         throw new ErreurFichier(`${source} ne contient pas de faluche faite sur cette page.`);
@@ -230,33 +235,31 @@ export function lireFaluche(contenu: string, source = "Ce fichier"): FalucheLue 
 }
 
 /** Ce qui diffère d'une faluche vierge : le lien reste court. */
-const allege = <T extends object>(valeur: T, vierge: T) =>
+const allege = (valeur: object, vierge: object) =>
     Object.fromEntries(
-        Object.entries(valeur).filter(([cle, x]) => JSON.stringify(x) !== JSON.stringify(vierge[cle as keyof T])),
+        Object.entries(valeur).filter(
+            ([cle, x]) => JSON.stringify(x) !== JSON.stringify(vierge[cle as keyof typeof vierge]),
+        ),
     );
 
 /** Lien qui contient la faluche. Après le #, rien ne part vers un serveur. */
 export function lienFaluche(reponses: Reponses, page: string): string {
-    const choix = {
-        ...allege(reponses, reponsesVierges()),
-        ...(reponses.parcours.length && {
-            parcours: reponses.parcours.map((etudes) => allege(etudes, autresEtudesVierges())),
-        }),
-    };
-    const octets = new TextEncoder().encode(JSON.stringify({ format: FORMAT, version: VERSION, reponses: choix }));
-    const code = btoa(Array.from(octets, (octet) => String.fromCharCode(octet)).join(""));
-    return `${page}${ANCRE_FALUCHE}${code.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")}`;
+    const choix = allege(
+        {
+            ...reponses,
+            parcours: reponses.parcours.map((x) => allege(x, autresEtudesVierges())),
+            villes: reponses.villes.map((x) => allege(x, villeVierge())),
+            assos: reponses.assos.map((x) => allege(x, associationVierge())),
+        },
+        reponsesVierges(),
+    );
+    return page + ANCRE_FALUCHE + VERSION + abreger(choix);
 }
 
 export function lireLien(ancre: string): FalucheLue {
-    const code = ancre.slice(ANCRE_FALUCHE.length);
-    let contenu = "";
-    try {
-        if (code.length > TAILLE_MAX) throw new Error("trop long");
-        const octets = atob(code.replace(/-/g, "+").replace(/_/g, "/"));
-        contenu = new TextDecoder().decode(Uint8Array.from(octets, (octet) => octet.charCodeAt(0)));
-    } catch {
-        // Lien coupé par une messagerie, par exemple : le message de lireFaluche convient
-    }
-    return lireFaluche(contenu, "Ce lien");
+    return lire(() => {
+        const [, version, choix] = /^(\d+)(.*)$/.exec(ancre.slice(ANCRE_FALUCHE.length)) ?? [];
+        if (!version || choix.length > TAILLE_MAX) throw new Error("Lien d'une autre sorte");
+        return { format: FORMAT, version: Number(version), reponses: developper(choix) };
+    }, "Ce lien");
 }
