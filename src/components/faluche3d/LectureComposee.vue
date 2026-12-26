@@ -43,7 +43,7 @@ watch(
         </p>
         <template v-for="{ titre, lignes: contenu } in blocs" :key="titre">
             <h2 class="lecture__zone">{{ titre }}</h2>
-            <v-list lines="three" density="compact" bg-color="transparent">
+            <v-list lines="three" density="compact" bg-color="transparent" class="fiche-cadre py-0">
                 <v-list-item
                     v-for="(ligne, i) in contenu"
                     :key="`${ligne.cle} ${i}`"
@@ -61,9 +61,9 @@ watch(
 
 <style scoped>
 .lecture__zone {
-    margin-top: 16px;
-    font-size: 1.25rem;
-    font-weight: 500;
+    margin: 1.5rem 0 0.5rem;
+    font-size: 1.1rem;
+    font-weight: 600;
 }
 
 .lecture__sens {

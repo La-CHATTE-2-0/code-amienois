@@ -18,6 +18,8 @@ const bilan = shallowRef<Bilan>();
 const droit = ref(false);
 /** Sur téléphone, la faluche laisse la place au formulaire, sauf si on l'agrandit. */
 const grande = ref(false);
+/** Vue choisie, jusqu'à ce qu'on tourne la faluche à la main ou qu'on montre une pièce. */
+const vueActive = ref<NomVue | "">("ensemble");
 let scene: SceneComposeur | undefined;
 let taille: ResizeObserver | undefined;
 let demonte = false;
@@ -75,7 +77,10 @@ watch(
         const { nouvelles } = resultat;
         if (nouvelles.some(estCache)) droit.value = true;
         const premiere = nouvelles.find((cle) => cle !== "circulaire");
-        if (premiere && !entiere) scene?.tournerVers(premiere);
+        if (premiere && !entiere) {
+            vueActive.value = "";
+            scene?.tournerVers(premiere);
+        }
         entiere = false;
     },
 );
@@ -87,13 +92,22 @@ function toucher(cle: string, article: Article | null) {
 function voir(vue: NomVue) {
     choisie.value = "";
     articles.value = [];
+    vueActive.value = vue;
     scene?.aller(vue);
 }
+
+/** L'accent du site marque le bouton actif, les autres restent neutres. */
+const etatBouton = (actif: boolean) => ({
+    variant: actif ? ("tonal" as const) : ("outlined" as const),
+    color: actif ? "primary" : undefined,
+    "aria-pressed": actif,
+});
 
 defineExpose({
     montrer(cle: string) {
         choisie.value = cle;
         if (estCache(cle)) droit.value = true;
+        vueActive.value = "";
         scene?.montrer(cle);
         articles.value = scene?.articles(cle) ?? [];
     },
@@ -133,6 +147,7 @@ const avis = computed(() => {
                 class="composee__canvas"
                 :class="{ 'est-pret': etat === 'pret' }"
                 role="img"
+                @pointermove="(e) => e.buttons && (vueActive = '')"
                 aria-label="Faluche en 3D montée d'après le formulaire, décrite dans la lecture"
             />
             <v-progress-circular
@@ -149,7 +164,7 @@ const avis = computed(() => {
             <v-btn
                 v-if="etat === 'pret'"
                 class="composee__taille"
-                variant="tonal"
+                variant="outlined"
                 size="44"
                 :icon="grande ? 'mdi-arrow-collapse-vertical' : 'mdi-arrow-expand-vertical'"
                 :aria-label="grande ? 'Réduire la faluche' : 'Agrandir la faluche'"
@@ -158,17 +173,15 @@ const avis = computed(() => {
         </div>
         <OuTrouver v-if="articles.length" class="composee__ou" :articles="articles" @fermer="articles = []" />
         <div v-if="etat === 'pret'" class="composee__vues" role="group" aria-label="Point de vue">
-            <v-btn v-for="(nom, vue) in VUES" :key="vue" size="small" variant="tonal" @click="voir(vue)">{{
-                nom
-            }}</v-btn>
             <v-btn
-                class="composee__circulaire"
+                v-for="(nom, vue) in VUES"
+                :key="vue"
                 size="small"
-                :variant="droit ? 'flat' : 'tonal'"
-                color="primary"
-                :aria-pressed="droit"
-                @click="droit = !droit"
+                v-bind="etatBouton(vue === vueActive)"
+                @click="voir(vue)"
+                >{{ nom }}</v-btn
             >
+            <v-btn class="composee__circulaire" size="small" v-bind="etatBouton(droit)" @click="droit = !droit">
                 <span class="composee__long">Voir tout le circulaire</span>
                 <span class="composee__court">Circulaire</span>
             </v-btn>
@@ -316,7 +329,7 @@ const avis = computed(() => {
     }
 
     .composee__taille,
-    .composee__circulaire:not(.v-btn--variant-flat) {
+    .composee__circulaire {
         background: rgb(var(--v-theme-surface));
     }
 }

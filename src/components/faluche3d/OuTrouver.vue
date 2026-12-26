@@ -31,7 +31,7 @@ function boutiques(article: Article) {
                 target="_blank"
                 rel="noopener noreferrer"
                 size="small"
-                variant="tonal"
+                variant="outlined"
                 class="mr-2 mt-1"
                 :aria-label="`${article.nom} chez ${boutique}, nouvel onglet`"
             >
@@ -45,6 +45,8 @@ function boutiques(article: Article) {
 <style scoped>
 .ou-trouver {
     padding: 12px 16px;
+    border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+    border-radius: 12px;
     font-size: 0.875rem;
     line-height: 1.4;
 }

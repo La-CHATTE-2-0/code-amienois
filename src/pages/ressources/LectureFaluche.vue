@@ -56,9 +56,9 @@ onBeforeUnmount(() => {
                     :class="{ 'est-active': i === active }"
                     :aria-labelledby="`${etape.id}-titre`"
                 >
-                    <h2 :id="`${etape.id}-titre`" class="text-h5 mb-3">{{ etape.titre }}</h2>
+                    <h2 :id="`${etape.id}-titre`" class="mb-3">{{ etape.titre }}</h2>
                     <p v-for="phrase in etape.texte" :key="phrase" class="mb-3">{{ phrase }}</p>
-                    <ul v-if="etape.legende" class="lecture__legende">
+                    <ul v-if="etape.legende" class="lecture__legende fiche-cadre">
                         <li v-for="item in etape.legende" :key="item.nom">
                             <img :src="item.image" alt="" width="40" height="40" loading="lazy" />
                             <span><strong>{{ item.nom }}</strong> <span class="lecture__sens">{{ item.sens }}</span></span>
@@ -110,8 +110,6 @@ onBeforeUnmount(() => {
 }
 
 .lecture__legende {
-    display: grid;
-    gap: 10px;
     margin-bottom: 12px;
     padding: 0;
     list-style: none;
@@ -125,7 +123,12 @@ onBeforeUnmount(() => {
     display: flex;
     align-items: center;
     gap: 12px;
+    padding: 8px 16px;
     line-height: 1.35;
+}
+
+.lecture__legende li + li {
+    border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
 }
 
 .lecture__legende img {
@@ -192,8 +195,11 @@ onBeforeUnmount(() => {
 
     /* Le texte tient sous la faluche, sans cacher le titre */
     .lecture__legende {
-        gap: 4px;
         font-size: 0.875rem;
+    }
+
+    .lecture__legende li {
+        padding-block: 4px;
     }
 
     .lecture__legende img {
