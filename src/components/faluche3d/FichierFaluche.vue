@@ -6,15 +6,17 @@ import {
     ecrireFaluche,
     ErreurFichier,
     type FalucheLue,
-    lienFaluche,
     lireFaluche,
     lireLien,
     nomFichier,
     TAILLE_MAX,
 } from "../../core/fichierFaluche";
 import { type Reponses, reponsesExemple, reponsesVierges } from "../../core/reponsesFaluche";
+import { telecharger } from "../../core/telecharger";
+import type { Photographier } from "./imageFaluche";
+import PartagerFaluche from "./PartagerFaluche.vue";
 
-const props = defineProps<{ reponses: Reponses }>();
+const props = defineProps<{ reponses: Reponses; photographier: Photographier }>();
 const emit = defineEmits<{ ouvrir: [reponses: Reponses] }>();
 
 const champ = useTemplateRef("champ");
@@ -26,13 +28,7 @@ function dire(texte: string) {
 }
 
 function enregistrer() {
-    const adresse = URL.createObjectURL(new Blob([ecrireFaluche(props.reponses)], { type: "application/json" }));
-    const lien = Object.assign(document.createElement("a"), { href: adresse, download: nomFichier(props.reponses) });
-    document.body.append(lien);
-    lien.click();
-    lien.remove();
-    // Laisse au navigateur le temps de lire le fichier
-    setTimeout(() => URL.revokeObjectURL(adresse), 60_000);
+    telecharger(new File([ecrireFaluche(props.reponses)], nomFichier(props.reponses), { type: "application/json" }));
     dire("Faluche enregistrée dans un fichier. Il contient tous tes choix : penses-y avant de l'envoyer à quelqu'un.");
 }
 
@@ -77,32 +73,6 @@ watch(
     { immediate: true },
 );
 
-const partage = ref(false);
-const lien = ref("");
-const peutEnvoyer = typeof navigator.share === "function";
-function partager() {
-    lien.value = lienFaluche(props.reponses, location.origin + location.pathname);
-    partage.value = true;
-}
-async function envoyer() {
-    try {
-        await navigator.share({ title: "Ma faluche en 3D", url: lien.value });
-        partage.value = false;
-    } catch (erreur) {
-        // Fermer le menu de partage n'est pas une panne
-        if ((erreur as Error).name !== "AbortError") await copier();
-    }
-}
-async function copier() {
-    try {
-        await navigator.clipboard.writeText(lien.value);
-        partage.value = false;
-        dire("Lien copié.");
-    } catch {
-        dire("Le lien n'a pas pu être copié. Appuie longuement dessus pour le copier.");
-    }
-}
-
 function ouvrir() {
     demande.value = false;
     if (!lue.value) return;
@@ -114,7 +84,7 @@ function ouvrir() {
 
 <template>
     <div class="fichier d-print-none">
-        <v-btn variant="outlined" prepend-icon="mdi-share-variant" @click="partager">Partager</v-btn>
+        <PartagerFaluche :reponses="reponses" :photographier="photographier" @dire="dire" />
         <v-btn
             variant="outlined"
             prepend-icon="mdi-folder-open-outline"
@@ -146,29 +116,6 @@ function ouvrir() {
                 </v-card-actions>
             </v-card>
         </v-dialog>
-        <v-dialog v-model="partage" max-width="400">
-            <v-card title="Partager ta faluche">
-                <v-card-text>
-                    <p class="mb-4">
-                        Le lien contient tes initiales et tous tes choix : toute personne qui l'a peut les voir.
-                    </p>
-                    <v-text-field
-                        :model-value="lien"
-                        label="Lien"
-                        variant="outlined"
-                        density="comfortable"
-                        readonly
-                        hide-details
-                    />
-                </v-card-text>
-                <v-card-actions>
-                    <v-btn color="on-surface" @click="partage = false">Fermer</v-btn>
-                    <v-spacer />
-                    <v-btn :color="peutEnvoyer ? 'on-surface' : 'secondary'" @click="copier">Copier</v-btn>
-                    <v-btn v-if="peutEnvoyer" color="secondary" @click="envoyer">Envoyer</v-btn>
-                </v-card-actions>
-            </v-card>
-        </v-dialog>
         <!-- La clé relance le délai quand un message en remplace un autre -->
         <v-snackbar :key="message" v-model="visible" color="surface-light" :timeout="8000">
             {{ message }}
@@ -188,7 +135,7 @@ function ouvrir() {
 
 /* Les trois boutons tiennent sur une ligne de téléphone */
 @media (max-width: 599px) {
-    .fichier .v-btn {
+    .fichier :deep(.v-btn) {
         flex: 1 0 auto;
         min-height: 44px;
         padding-inline: 8px;

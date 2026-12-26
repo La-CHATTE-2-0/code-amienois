@@ -25,6 +25,9 @@ export const VUES = {
 /** « Ensemble » resserré sur la coiffe. */
 export const VUE_BASSE: Vue = { ...VUES.ensemble, distance: 0.52, cible: [0, 0, 0.01] };
 
+/** Avec tout le pied, pour les images à partager. */
+export const VUE_PHOTO: Vue = { ...VUES.ensemble, cible: [0, 0, -0.062], largeur: 0.345 };
+
 export type NomVue = keyof typeof VUES;
 
 /** Vues des rubans, trop grands pour être cadrés d'après leur taille. */

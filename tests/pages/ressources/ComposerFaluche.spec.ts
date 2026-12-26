@@ -102,6 +102,23 @@ describe("lien d'une faluche", () => {
     });
 });
 
+describe("image d'une faluche", () => {
+    it("sans vue 3D, la page le dit et ne propose rien à enregistrer", async () => {
+        document.body.innerHTML = "";
+        const { wrapper } = await mountWithRouter(ComposerFaluche);
+        await appuyer(wrapper, "Partager");
+        const onglet = () =>
+            [...document.querySelectorAll<HTMLElement>("[role=tab]")].find((x) => x.textContent === "Story");
+        await vi.waitFor(() => expect(onglet()).toBeTruthy());
+        onglet()!.click();
+        await vi.waitFor(() => expect(document.body.textContent).toContain("L'image n'a pas pu être faite"));
+        const garder = [...document.querySelectorAll("button")].find(
+            (x) => x.textContent?.trim() === "Enregistrer" && x.disabled,
+        );
+        expect(garder).toBeTruthy();
+    });
+});
+
 describe("formulaire", () => {
     it.each([
         ["vierge", reponsesVierges()],
