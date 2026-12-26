@@ -4,6 +4,7 @@ import { RouterView, useRoute } from "vue-router";
 import { computed, onMounted, watchEffect } from "vue";
 import Flocons from "./components/shared/Flocons.vue";
 import Guirlande from "./components/shared/Guirlande.vue";
+import Nouveautes from "./components/shared/Nouveautes.vue";
 import { estPeriodeNoel, decorationsActivees } from "./core/saison";
 
 const theme = useTheme();
@@ -53,6 +54,7 @@ const periodeNoel = estPeriodeNoel();
                 </RouterView>
             </component>
         </v-theme-provider>
+        <Nouveautes />
         <template v-if="periodeNoel && decorationsActivees">
             <Guirlande />
             <Flocons />
