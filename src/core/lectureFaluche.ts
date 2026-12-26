@@ -273,7 +273,7 @@ export const etapes: EtapeLecture[] = [
         article: "Révisions",
         lien: pages.revisions.url,
         suite: {
-            titre: "Ouvrir cette faluche dans « Faluche designer »",
+            titre: "Ouvrir cette faluche dans « Faluche Designer »",
             lien: `${pages.composer_faluche.url}#maraicheh`,
         },
         texte: [
