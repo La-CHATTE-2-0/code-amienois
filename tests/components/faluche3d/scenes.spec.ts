@@ -1,0 +1,222 @@
+import { type Mesh, type Object3D, Vector3 } from "three";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { creerScene as creerComposeur } from "../../../src/components/faluche3d/composer/sceneComposeur";
+import { creerScene as creerLecture } from "../../../src/components/faluche3d/reading/sceneLecture";
+import { composer } from "../../../src/core/compositionFaluche";
+import { etapes } from "../../../src/core/lectureFaluche";
+import { type Reponses, reponsesExemple } from "../../../src/core/reponsesFaluche";
+import { affichage, creerCanvas, simulerPinceau, simulerReseau } from "../../helpers/faluche3d";
+
+vi.mock("three", async (original) =>
+    (await import("../../helpers/faluche3d")).sansCarteGraphique(original as () => Promise<typeof import("three")>),
+);
+
+let reseau: ReturnType<typeof simulerReseau>;
+beforeEach(() => {
+    simulerPinceau();
+    reseau = simulerReseau();
+    vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance"] });
+});
+afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+});
+
+/** Laisse passer ce temps, en secondes. */
+const attendre = (secondes: number) => void vi.advanceTimersByTime(secondes * 1000);
+/** Plus aucune image demandée : la batterie est ménagée. */
+const auRepos = () => vi.getTimerCount() === 0;
+const camera = () => affichage.camera!.position.clone();
+const objets = (garder: (objet: Object3D) => boolean) => {
+    const trouves: Object3D[] = [];
+    affichage.scene!.traverse((objet) => void (garder(objet) && trouves.push(objet)));
+    return trouves;
+};
+const chuteDuVelours = () => (objets((o) => !!(o as Mesh).morphTargetInfluences)[0] as Mesh).morphTargetInfluences![0];
+
+describe("scène de la faluche à créer", () => {
+    const composition = (reponses: Partial<Reponses> = {}) => composer({ ...reponsesExemple(), ...reponses });
+    async function ouvrir({ reduit = false, hauteur = 600 } = {}) {
+        const canvas = creerCanvas(800, hauteur);
+        const toucher = vi.fn();
+        const scene = await creerComposeur(canvas, toucher, reduit);
+        const bilan = await scene.composer(composition());
+        return { canvas, toucher, scene, bilan };
+    }
+    const cliquer = (canvas: HTMLCanvasElement, x: number, y: number, versX = x) => {
+        const geste = { isPrimary: true, pointerId: 1, pointerType: "mouse", clientY: y, bubbles: true };
+        canvas.dispatchEvent(new PointerEvent("pointerdown", { ...geste, clientX: x }));
+        canvas.dispatchEvent(new PointerEvent("pointerup", { ...geste, clientX: versX }));
+    };
+
+    it("les pièces se posent l'une après l'autre, puis l'affichage s'arrête", async () => {
+        const { bilan } = await ouvrir();
+        expect(bilan).toMatchObject({ incomplet: false, absents: [] });
+        const posees = () => objets((o) => bilan!.nouvelles.includes(o.userData.cle) && o.parent?.userData.cle === undefined);
+        attendre(0.3);
+        const visibles = posees().filter((o) => o.visible).length;
+        expect(visibles).toBeGreaterThan(0);
+        expect(visibles).toBeLessThan(posees().length);
+        attendre(10);
+        for (const { visible, scale } of posees()) expect([visible, scale.x]).toEqual([true, 1]);
+        expect(auRepos()).toBe(true);
+    });
+
+    it("seul ce qui change est annoncé comme nouveau", async () => {
+        const { scene } = await ouvrir();
+        expect((await scene.composer(composition()))!.nouvelles).toEqual([]);
+        expect((await scene.composer(composition({ devise: "In vino veritas" })))!.nouvelles).toEqual(["devise"]);
+    });
+
+    it("une demande dépassée par une autre ne rend rien", async () => {
+        const { scene } = await ouvrir();
+        const [ancienne, recente] = await Promise.all([
+            scene.composer(composition({ devise: "Ancienne" })),
+            scene.composer(composition({ devise: "Recente" })),
+        ]);
+        expect(ancienne).toBeUndefined();
+        expect(recente).toBeDefined();
+    });
+
+    it("un modèle qui manque est signalé", async () => {
+        const { scene } = await ouvrir();
+        vi.spyOn(console, "warn").mockImplementation(() => {});
+        reseau.mockRejectedValue(new Error("réseau"));
+        expect((await scene.composer(composition({ insignes: ["mammouth"] })))!.incomplet).toBe(true);
+    });
+
+    it("la caméra va à la vue demandée, puis cadre une pièce", async () => {
+        const { scene } = await ouvrir();
+        attendre(10);
+        const ensemble = camera();
+        scene.aller("dessus");
+        attendre(3);
+        expect(camera().y).toBeGreaterThan(ensemble.y);
+        const [x, y] = [camera().x, camera().y];
+        for (const cle of ["embleme", "etude", "elu", "circulaire", "croix"]) scene.montrer(cle);
+        scene.montrer("inconnue");
+        attendre(3);
+        expect(Math.hypot(camera().x - x, camera().y - y)).toBeGreaterThan(0.05);
+        expect(auRepos()).toBe(true);
+    });
+
+    it("la faluche ne tourne vers une pièce que si elle est hors de vue", async () => {
+        const { scene } = await ouvrir({ reduit: true });
+        scene.aller("avant");
+        attendre(0.1);
+        const avant = camera();
+        scene.tournerVers("asso_0");
+        scene.tournerVers("inconnue");
+        attendre(0.1);
+        expect(camera().distanceTo(avant)).toBeCloseTo(0);
+        scene.tournerVers("devise");
+        attendre(0.1);
+        expect(camera().distanceTo(avant)).toBeGreaterThan(0.1);
+    });
+
+    it("le velours se redresse et retombe", async () => {
+        const { scene } = await ouvrir();
+        attendre(5);
+        expect(chuteDuVelours()).toBe(1);
+        scene.redresser(true);
+        attendre(5);
+        expect(chuteDuVelours()).toBe(0);
+        scene.redresser(false);
+        attendre(5);
+        expect(chuteDuVelours()).toBe(1);
+    });
+
+    it("toucher une pièce la désigne, tourner la faluche ne désigne rien", async () => {
+        const { canvas, toucher, scene } = await ouvrir({ reduit: true });
+        scene.montrer("embleme");
+        attendre(0.1);
+        cliquer(canvas, 400, 300, 440);
+        expect(toucher).not.toHaveBeenCalled();
+        // L'emblème est au milieu de l'image, avec un peu de vide entre ses feuilles
+        for (let x = 380; x <= 420; x += 5) for (let y = 280; y <= 320; y += 5) cliquer(canvas, x, y);
+        const emblemes = toucher.mock.calls.filter(([cle, article]) => cle === "embleme" && article);
+        expect(emblemes.length).toBeGreaterThan(0);
+        expect(scene.articles("embleme")).toContainEqual(emblemes[0][1]);
+        scene.aller("ensemble");
+        attendre(0.1);
+        toucher.mockClear();
+        cliquer(canvas, 2, 2);
+        expect(toucher).toHaveBeenCalledWith("", null);
+    });
+
+    it("la photo ne déplace pas la vue affichée", async () => {
+        const { scene } = await ouvrir({ reduit: true });
+        scene.aller("dessus");
+        attendre(0.1);
+        const avant = camera();
+        const photo = scene.photographier(1080, 1260)!;
+        expect([photo.width, photo.height]).toEqual([1080, 1260]);
+        expect(camera().distanceTo(avant)).toBeCloseTo(0);
+    });
+
+    it("sur une image basse, la vue d'ensemble est plus serrée", async () => {
+        const distance = async (hauteur: number) => {
+            await ouvrir({ reduit: true, hauteur });
+            attendre(0.1);
+            return camera().distanceTo(new Vector3());
+        };
+        expect(await distance(280)).toBeLessThan(await distance(600));
+    });
+
+    it("l'image est refaite quand la mémoire graphique revient, et tout s'arrête à la fin", async () => {
+        const { canvas, scene } = await ouvrir();
+        attendre(10);
+        const { images, jete } = affichage;
+        canvas.dispatchEvent(new Event("webglcontextrestored"));
+        attendre(0.1);
+        expect(affichage.images).toBeGreaterThan(images);
+        scene.detruire();
+        scene.redimensionner();
+        expect(affichage.jete).toBe(jete + 1);
+        expect(auRepos()).toBe(true);
+        expect(scene.photographier(10, 10)).toBeUndefined();
+        expect(await scene.composer(composition())).toBeUndefined();
+    });
+});
+
+describe("scène de la faluche à lire", () => {
+    const ouvrir = (reduit = false) => creerLecture(creerCanvas(), "faluche-maraicheh", etapes, reduit);
+    const piece = (nom: string) => objets((o) => o.name === nom)[0];
+    const [premiere, derniere] = [etapes.find((e) => e.ajoute.length)!, etapes.filter((e) => e.ajoute.length).pop()!];
+
+    it.each([false, true])("les pièces se posent au fil des étapes (mouvement réduit : %s)", async (reduit) => {
+        const scene = await ouvrir(reduit);
+        for (const { ajoute } of etapes) for (const nom of ajoute) expect(piece(nom).visible, nom).toBe(false);
+        scene.avancer(etapes.indexOf(premiere));
+        attendre(6);
+        expect(piece(premiere.ajoute[0]).visible).toBe(true);
+        expect(piece(derniere.ajoute[0]).visible).toBe(false);
+        scene.avancer(etapes.length + 5);
+        attendre(30);
+        for (const { ajoute } of etapes) for (const nom of ajoute) expect(piece(nom).visible, nom).toBe(true);
+        scene.avancer(0);
+        attendre(30);
+        expect(piece(premiere.ajoute[0]).visible).toBe(false);
+        expect(auRepos()).toBe(true);
+        scene.detruire();
+    });
+
+    it("tourner à la main déplace la caméra, changer d'étape la ramène", async () => {
+        const scene = await ouvrir(true);
+        const avant = camera();
+        scene.tourner(90);
+        attendre(0.1);
+        expect(camera().distanceTo(avant)).toBeGreaterThan(0.1);
+        scene.avancer(0);
+        attendre(0.1);
+        expect(camera().distanceTo(avant)).toBeCloseTo(0);
+        scene.detruire();
+    });
+
+    it("si le modèle ne vient pas, tout est libéré", async () => {
+        reseau.mockRejectedValue(new Error("réseau"));
+        const { jete } = affichage;
+        await expect(ouvrir()).rejects.toThrow("réseau");
+        expect(affichage.jete).toBe(jete + 1);
+    });
+});

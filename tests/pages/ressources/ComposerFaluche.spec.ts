@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { enableAutoUnmount, mount, type VueWrapper } from "@vue/test-utils";
-import FormulaireFaluche from "../../../src/components/faluche3d/FormulaireFaluche.vue";
-import LectureComposee from "../../../src/components/faluche3d/LectureComposee.vue";
-import OuTrouver from "../../../src/components/faluche3d/OuTrouver.vue";
+import FormulaireFaluche from "../../../src/components/faluche3d/composer/FormulaireFaluche.vue";
+import LectureComposee from "../../../src/components/faluche3d/composer/LectureComposee.vue";
+import OuTrouver from "../../../src/components/faluche3d/composer/OuTrouver.vue";
 import { articleEcusson, articleInsigne } from "../../../src/core/boutiques";
 import { composer } from "../../../src/core/compositionFaluche";
 import { ecrireFaluche, lienFaluche } from "../../../src/core/fichierFaluche";

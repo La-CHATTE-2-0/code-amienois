@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef } from "vue";
 import { useDisplay } from "vuetify";
-import FalucheComposee3D from "../../components/faluche3d/FalucheComposee3D.vue";
-import FichierFaluche from "../../components/faluche3d/FichierFaluche.vue";
-import FormulaireFaluche from "../../components/faluche3d/FormulaireFaluche.vue";
-import ListeCourses from "../../components/faluche3d/ListeCourses.vue";
-import LectureComposee from "../../components/faluche3d/LectureComposee.vue";
+import FalucheComposee3D from "../../components/faluche3d/composer/FalucheComposee3D.vue";
+import FichierFaluche from "../../components/faluche3d/composer/FichierFaluche.vue";
+import FormulaireFaluche from "../../components/faluche3d/composer/FormulaireFaluche.vue";
+import ListeCourses from "../../components/faluche3d/composer/ListeCourses.vue";
+import LectureComposee from "../../components/faluche3d/composer/LectureComposee.vue";
 import { composer } from "../../core/compositionFaluche";
 import { type Reponses, reponsesExemple, reponsesVierges } from "../../core/reponsesFaluche";
 
