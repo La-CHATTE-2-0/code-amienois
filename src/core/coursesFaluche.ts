@@ -33,11 +33,12 @@ export function listeCourses(c: Composition): Achat[] {
         for (const couleur of couleurs) ruban(couleur, matiere, couleurs.length > 1 ? "demi" : "large");
     }
     for (const { couleurs, matiere } of liseres) for (const couleur of couleurs) ruban(couleur, matiere, "demi");
-    for (const { pieces, sous = [], moivre, noir, quille } of groupes) {
+    for (const { pieces, dans, sous = [], moivre, noir, quille } of groupes) {
         for (const x of [...pieces, ...sous]) {
             if ("drapeau" in x) ajouter("insignes", articleDrapeau(x.drapeau));
             else insigne(x.piece, x.metal, x.taille * TAILLE);
         }
+        if (dans) mot(dans.texte);
         if (moivre) ruban(moivre, "satin");
         if (noir) ruban(COULEURS.noir, "satin", "demi");
         if (quille) insigne("Quille");

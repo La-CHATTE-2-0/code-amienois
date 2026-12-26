@@ -25,6 +25,8 @@ export interface DrapeauCirculaire {
 export interface GroupeCirculaire {
     cle: string;
     pieces: PieceCirculaire[];
+    /** Initiales logées dans le creux de l'emblème, avec leur propre ligne de lecture. */
+    dans?: { cle: string; texte: string };
     /** Écart réduit avec le voisin, s'il est serré lui aussi. */
     serre?: boolean;
     /** Couleur du moivre cousu sous l'étoile. */
@@ -305,12 +307,13 @@ function composerEtudes(x: SuiteEtudes, contexte: Contexte) {
     };
 
     const regiment = f.regiment ? capitales(x.regiment, 5) : "";
-    const poserEmbleme = (cle = "embleme") => {
+    const poserEmbleme = (cle = "embleme", cleSpecialite = "specialite") => {
         const pieces = f.regiment ? [...regiment].map((c) => `L_${c}`) : f.embleme.pieces;
         if (pieces.length)
             poser(
                 cle,
                 pieces.map((nom) => piece(nom, f.embleme.taille)),
+                initiales ? { dans: { cle: `${id}${cleSpecialite}`, texte: initiales } } : {},
             );
         return pieces.length > 0;
     };
@@ -323,18 +326,13 @@ function composerEtudes(x: SuiteEtudes, contexte: Contexte) {
           : x.specialite
             ? capitales(x.specialiteInitiales, 5)
             : "";
-    /** Après chaque emblème, comme au code national. */
-    const poserSpecialite = (cle = "specialite") => {
+    /** Dans chaque emblème. */
+    const direSpecialite = (cle = "specialite") => {
         if (!initiales) return;
-        poser(
-            cle,
-            [...initiales].map((c) => piece(`L_${c}`, 0.6)),
-            { serre: true },
-        );
         dire(
             `${id}${cle}`,
             "circulaire",
-            `Initiales ${initiales}`,
+            `Initiales ${initiales}, dans l'emblème`,
             `Spécialité en ${f.nom.toLowerCase()}${specialite && ` : ${specialite}`}`,
             "Code national, article 7. Le code amiénois n'en parle pas",
             "usage",
@@ -354,7 +352,7 @@ function composerEtudes(x: SuiteEtudes, contexte: Contexte) {
             `${f.embleme.source ?? article}${x.principale ? " et guide de couture" : ""}`,
         );
     }
-    poserSpecialite();
+    if (!x.prepa) direSpecialite();
     if (x.concours) {
         poser("concours", [piece("Tete_femurs")]);
         const examen = contexte.bacDepuis2020 ? "PASS" : "PACES";
@@ -385,7 +383,7 @@ function composerEtudes(x: SuiteEtudes, contexte: Contexte) {
         const nieme = ordinal(annee);
         const cycle = annee > debut && f.cycles.find(({ insigne, de }) => insigne && de === annee);
         if (cycle) {
-            poserEmbleme(`embleme${annee}`);
+            poserEmbleme(`embleme${annee}`, `specialite${annee}`);
             const nom = cycle.nom === cycle.nom.toUpperCase() ? cycle.nom : cycle.nom.toLowerCase();
             dire(
                 `${id}embleme${annee}`,
@@ -395,7 +393,7 @@ function composerEtudes(x: SuiteEtudes, contexte: Contexte) {
                 "Usage, pas écrit dans le code",
                 "usage",
             );
-            poserSpecialite(`specialite${annee}`);
+            direSpecialite(`specialite${annee}`);
         }
 
         const cle = `${id}annee${annee}`;
