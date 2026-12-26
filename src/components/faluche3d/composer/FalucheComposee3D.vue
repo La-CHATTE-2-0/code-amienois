@@ -99,12 +99,17 @@ defineExpose({
 const avis = computed(() => {
     if (!bilan.value) return "";
     const { velours, circulaire, absents, incomplet } = bilan.value;
-    const { lignes, assos, elu, devise } = props.composition;
-    const nom = (cle: string) => lignes.find((ligne) => ligne.cle === cle)?.quoi ?? cle;
+    const { lignes, officiels, assos, elu, devise } = props.composition;
+    const nom = (cle: string) => {
+        const quoi = lignes.find((ligne) => ligne.cle === cle)?.quoi ?? cle;
+        const manquants = absents.filter((x) => x === cle).length;
+        const portes = officiels.filter((x) => x.cle === cle).length;
+        return manquants < portes ? `${quoi} (${manquants} sans place)` : quoi;
+    };
     const pourcent = (echelle: number) => `${Math.round(echelle * 100)} %`;
     const rubans = assos.length + (elu ? 1 : 0);
     return [
-        absents.length && `Plus de place sur la partie officielle pour : ${absents.map(nom).join(", ")}.`,
+        absents.length && `Plus de place sur la partie officielle pour : ${[...new Set(absents)].map(nom).join(", ")}.`,
         velours < 1 && `Insignes montrés à ${pourcent(velours)} de leur taille pour tenir.`,
         circulaire < 1 &&
             `Circulaire très rempli : ses insignes sont montrés à ${pourcent(circulaire)} de leur taille.`,

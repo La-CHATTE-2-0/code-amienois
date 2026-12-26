@@ -307,8 +307,12 @@ function composerOfficiels(r: Reponses, dire: Dire) {
     const enTete: GroupeCirculaire[] = [];
     let abeille: Composition["abeille"] = null;
     const amiens = "Article 8, spécificité d'Amiens";
-    const poser = (cle: string, piece: string, plus: Partial<PieceVelours> = {}) =>
-        officiels.push({ cle, piece, taille: 1, metal: "or", envers: false, ...plus });
+    const poser = (cle: string, piece: string, plus: Partial<PieceVelours> = {}, nombre = 1) => {
+        for (let i = 0; i < nombre; i++) {
+            officiels.push({ cle, piece, taille: 1, metal: "or", envers: false, ...plus });
+        }
+    };
+    const fois = (nombre: number) => (nombre > 1 ? ` ×${nombre}` : "");
     const poserEnTete = (cle: string, piece: Omit<PieceCirculaire, "metal"> & { metal?: Metal }) =>
         enTete.push({ cle, pieces: [{ metal: "or", ...piece }] });
 
@@ -369,8 +373,10 @@ function composerOfficiels(r: Reponses, dire: Dire) {
         );
     }
     if (r.guerre) {
-        poser("hache", "Hache");
-        dire("hache", "velours", "Hache", "Prise de guerre, décernée par un Grand Maître", "Article 8");
+        const nombre = r.nombres.hache ?? 1;
+        const prises = nombre > 1 ? `${nombre} prises de guerre, décernées` : "Prise de guerre, décernée";
+        poser("hache", "Hache", {}, nombre);
+        dire("hache", "velours", `Hache${fois(nombre)}`, `${prises} par un Grand Maître`, "Article 8");
     }
 
     const choisis = [...new Set(r.insignes)].filter((cle) => INSIGNES[cle]);
@@ -385,8 +391,9 @@ function composerOfficiels(r: Reponses, dire: Dire) {
             const statut = x.placeLibre ? "choix" : "code";
             dire(cle, "circulaire", nom, `${x.sens}${x.placeLibre ? place : ""}`, source, statut);
         } else if (!x.asso) {
-            poser(cle, piece, { taille, metal, envers, ruban, avec });
-            dire(cle, "velours", nom, sens, source);
+            const nombre = (x.plusieurs && r.nombres[choix]) || 1;
+            poser(cle, piece, { taille, metal, envers, ruban, avec }, nombre);
+            dire(cle, "velours", nom + fois(nombre), sens, source);
         } else if (r.assos.some((asso) => ASSOS[asso.nom])) {
             const portees = r.assos.filter((asso) => ASSOS[asso.nom]);
             const place = portees.length > 1 ? `. Posée sur le ruban de la première : ${portees[0].nom}` : "";
@@ -544,10 +551,10 @@ function composerOrdres(r: Reponses, dire: Dire): OrdrePorte[] {
 
 /** Une faluche Honoris Causa ne porte ni études, ni croix, ni vie falucharde. */
 function garderHonoris(r: Reponses): Reponses {
-    const { type, couleurVelours, villeNaissance, villeEtude, assos, devise, ordres } = r;
+    const { type, couleurVelours, villeNaissance, villeEtude, assos, devise, ordres, nombres } = r;
     const insignes = r.insignes.filter((cle) => !INSIGNES[cle]?.circulaire);
     const vierge = reponsesVierges();
-    return { ...vierge, type, couleurVelours, villeNaissance, villeEtude, assos, devise, ordres, insignes };
+    return { ...vierge, type, couleurVelours, villeNaissance, villeEtude, assos, devise, ordres, insignes, nombres };
 }
 
 function composerHonoris(noir: boolean, dire: Dire): Composition["circulaire"] {

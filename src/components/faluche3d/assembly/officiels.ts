@@ -90,11 +90,19 @@ function monterOrdre(fabrique: Fabrique, { cle, sorte }: OrdrePorte): Officiel |
     }
 }
 
-/** Rend une fonction : est-on entre le ruban de province et celui de naissance, sur du velours nu ? */
+/** Longueur de tissu à partir de laquelle le velours peut rentrer sous la coiffe. */
+const REPLI = 15.6;
+
+/** Rend une fonction : est-on entre le ruban de province et celui de naissance, sur du velours nu et visible ? */
 function zoneOfficielle({ coiffe }: Etabli, villes: RubanVille[], couverts: Tissu[]) {
     const pris = new Set(villes.map(({ place }) => place));
     const nu = coiffe.libre(couverts);
     const [u0, v0] = pris.has("naissance") ? [0.6 * RAYON, 0.17 * RAYON] : PLI;
+    /** Le velours rentre moins qu'il ne descend : on le voit de côté. */
+    const visible = (distance: number, a: number) => {
+        const [haut, bas] = [distance - 0.3, distance + 0.3].map((x) => coiffe.point(coiffe.polaire(x, a), 1));
+        return Math.hypot(haut.x, haut.y) - Math.hypot(bas.x, bas.y) < haut.z - bas.z;
+    };
     return (angle: number, distance: number) => {
         const a = MathUtils.degToRad(angle);
         const rayon = distance > 14 ? 13.7 : coiffe.rayon(distance);
@@ -102,7 +110,8 @@ function zoneOfficielle({ coiffe }: Etabli, villes: RubanVille[], couverts: Tiss
         return (
             u > (pris.has("province") ? PLI[0] : 3.4) &&
             v > v0 - (u - u0) * 0.577 &&
-            nu(coiffe.polaire(distance, a + Math.PI))
+            nu(coiffe.polaire(distance, a + Math.PI)) &&
+            (distance < REPLI || visible(distance, a + Math.PI))
         );
     };
 }
@@ -128,7 +137,7 @@ function coudreImprime(
     });
 }
 
-/** Insignes de la partie officielle et des ordres. Rend leur échelle, et ceux qui n'ont pas de place. */
+/** Insignes de la partie officielle et des ordres. Rend leur échelle, et une clé par insigne sans place. */
 export function poserOfficiels(
     etabli: Etabli,
     composition: Composition,
@@ -156,7 +165,8 @@ export function poserOfficiels(
                 coiffe.asseoir(angle, coiffe.rayonSurPatron(distance), l / 100, h / 100, 0, cale),
             );
         }
-        etabli.piece(cle).phi = angle;
+        // En plusieurs exemplaires, la vue tourne vers le premier
+        etabli.piece(cle).phi ??= angle;
     });
     return { velours: echelle, absents };
 }

@@ -5,7 +5,7 @@ import { BOURREAUX, CROIX, GRELOTS, ORDRES, ROLES_ACTIFS } from "./croixFaluche"
 import { ANNEES_MAX } from "./cursus";
 import { DRAPEAUX } from "./drapeaux";
 import { FILIERES, RATTACHEMENTS, SPECIALITES } from "./filieres";
-import { INSIGNES } from "./insignesVelours";
+import { EXEMPLAIRES_MAX, INSIGNES } from "./insignesVelours";
 import {
     type Annee,
     associationVierge,
@@ -79,19 +79,25 @@ const liste =
     };
 const clesDe = (connus: object) => liste(parmi(...Object.keys(connus)), Object.keys(connus).length);
 const annees = liste(entier(1, ANNEES_MAX), ANNEES_MAX);
-const parAnnee =
-    <T>(lire: Lire<T>): Lire<Record<number, T>> =>
+const parCle =
+    <T>(connues: string[], lire: Lire<T>): Lire<Record<string, T>> =>
     (valeur, ignorer) => {
         if (!estObjet(valeur)) return undefined;
-        const lus: Record<number, T> = {};
-        for (let rang = 1; rang <= ANNEES_MAX; rang++) {
-            if (valeur[rang] === undefined) continue;
-            const lu = lire(valeur[rang], ignorer);
+        const lus: Record<string, T> = {};
+        for (const cle of connues) {
+            if (valeur[cle] === undefined) continue;
+            const lu = lire(valeur[cle], ignorer);
             if (lu === undefined) ignorer();
-            else lus[rang] = lu;
+            else lus[cle] = lu;
         }
         return lus;
     };
+const parAnnee = <T>(lire: Lire<T>): Lire<Record<number, T>> =>
+    parCle(
+        Array.from({ length: ANNEES_MAX }, (_, i) => String(i + 1)),
+        lire,
+    );
+const enPlusieurs = ["hache", ...Object.keys(INSIGNES).filter((cle) => INSIGNES[cle].plusieurs)];
 
 /** Chaque réponse a sa règle. Une réponse absente, d'un fichier plus ancien par exemple, reste comme sur une faluche vierge. */
 const objet =
@@ -179,6 +185,7 @@ const lireReponses = objet<Reponses>(reponsesVierges, {
     cousueBizut: oui,
     guerre: oui,
     insignes: clesDe(INSIGNES),
+    nombres: parCle(enPlusieurs, entier(1, EXEMPLAIRES_MAX)),
     grelot: cleDe(GRELOTS),
     grelotFiliere: cleDe(FILIERES),
     ordres: clesDe(ORDRES),

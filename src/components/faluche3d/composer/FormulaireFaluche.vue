@@ -10,6 +10,7 @@ import { associationVierge, type Reponses, villeVierge } from "../../../core/rep
 import { VILLES } from "../../../core/villesFaluche";
 import { chercher, choix, choixNommes } from "./choix";
 import EtudesFaluche from "./EtudesFaluche.vue";
+import NombreInsigne from "./NombreInsigne.vue";
 import ParcoursFaluche from "./ParcoursFaluche.vue";
 
 const reponses = defineModel<Reponses>({ required: true });
@@ -54,6 +55,12 @@ function cocherInsigne(cle: string, coche: boolean) {
         (autre) => autre !== cle && !(coche && famille && INSIGNES[autre].famille === famille),
     );
     reponses.value.insignes = coche ? [...autres, cle] : autres;
+    if (!coche) compterFois(cle, 1);
+}
+/** Un seul exemplaire ne s'écrit pas : le lien de partage reste court. */
+function compterFois(cle: string, nombre: number) {
+    const { [cle]: _, ...autres } = reponses.value.nombres;
+    reponses.value.nombres = nombre > 1 ? { ...autres, [cle]: nombre } : autres;
 }
 const compter = (cles: string[]) => cles.filter((cle) => reponses.value.insignes.includes(cle)).length;
 
@@ -357,7 +364,17 @@ const defauts = {
                                         class="formulaire__large"
                                     />
                                 </template>
-                                <v-checkbox v-model="reponses.guerre" label="Prise de guerre" />
+                                <v-checkbox
+                                    v-model="reponses.guerre"
+                                    label="Prise de guerre"
+                                    @update:model-value="compterFois('hache', 1)"
+                                />
+                                <NombreInsigne
+                                    v-if="reponses.guerre"
+                                    nom="Prises de guerre"
+                                    :model-value="reponses.nombres.hache"
+                                    @update:model-value="(nombre) => compterFois('hache', nombre)"
+                                />
                             </div>
                         </v-expansion-panel-text>
                     </v-expansion-panel>
@@ -384,18 +401,24 @@ const defauts = {
                                 </v-expansion-panel-title>
                                 <v-expansion-panel-text>
                                     <p v-if="precision">{{ precision }}</p>
-                                    <v-checkbox
-                                        v-for="(insigne, cle) in insignes"
-                                        :key="cle"
-                                        :model-value="reponses.insignes.includes(cle)"
-                                        @update:model-value="(coche) => cocherInsigne(cle, !!coche)"
-                                    >
-                                        <template #label>
-                                            <span
-                                                ><strong>{{ insigne.nom }}</strong> : {{ insigne.sens }}</span
-                                            >
-                                        </template>
-                                    </v-checkbox>
+                                    <template v-for="(insigne, cle) in insignes" :key="cle">
+                                        <v-checkbox
+                                            :model-value="reponses.insignes.includes(cle)"
+                                            @update:model-value="(coche) => cocherInsigne(cle, !!coche)"
+                                        >
+                                            <template #label>
+                                                <span
+                                                    ><strong>{{ insigne.nom }}</strong> : {{ insigne.sens }}</span
+                                                >
+                                            </template>
+                                        </v-checkbox>
+                                        <NombreInsigne
+                                            v-if="insigne.plusieurs && reponses.insignes.includes(cle)"
+                                            :nom="insigne.nom"
+                                            :model-value="reponses.nombres[cle]"
+                                            @update:model-value="(nombre) => compterFois(cle, nombre)"
+                                        />
+                                    </template>
                                 </v-expansion-panel-text>
                             </v-expansion-panel>
                         </v-expansion-panels>
