@@ -1,12 +1,14 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import AppHeader from "../components/shared/AppHeader.vue";
 import { version } from "../version";
 import pages from "../core/page";
 import NeigeAuSol from "../components/shared/NeigeAuSol.vue";
-import { estPeriodeNoel } from "../core/saison";
+import { estPeriodeNoel, neigeActivee } from "../core/saison";
 
-// Évalué une fois au chargement, comme les flocons
-const neige = estPeriodeNoel();
+// Période évaluée une fois au chargement, comme les flocons
+const periodeNoel = estPeriodeNoel();
+const neige = computed(() => periodeNoel && neigeActivee.value);
 
 const footerLinks = [
     {
