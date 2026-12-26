@@ -63,6 +63,7 @@ export interface VilleEtude {
 export interface Reponses extends Etudes {
     type: "" | "honoris";
     couleurVelours: "amarante" | "noir";
+    surnom: string;
     initiales: string;
     bac: string;
     bacAnnee: Annee;
@@ -129,6 +130,7 @@ export const reponsesVierges = (): Reponses => ({
     ...etudesVierges(),
     type: "",
     couleurVelours: "amarante",
+    surnom: "",
     initiales: "",
     bac: "",
     bacAnnee: "",
@@ -170,6 +172,7 @@ export const reponsesVierges = (): Reponses => ({
 /** Faluche de Le MaraiCHEH : seulement ce que montre et explique la page « Lire une faluche ». */
 export const reponsesMaraicheh = (): Reponses => ({
     ...reponsesVierges(),
+    surnom: "Le Maraicheh",
     initiales: "AL",
     bac: "S",
     bacAnnee: 2017,

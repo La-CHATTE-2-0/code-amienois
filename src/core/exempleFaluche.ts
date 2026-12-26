@@ -73,6 +73,16 @@ const DIPLOME_DE_PASSAGE = /^DF/;
 const PREMIER_BAC = 2014;
 
 const DEVISES = ["Alea jacta est", "Bibo ergo sum", "Carpe diem", "In vino veritas", "Per aspera ad astra"];
+const SURNOMS = [
+    "Biscotte",
+    "Confetti",
+    "Gribouille",
+    "La Boussole",
+    "Le Druide",
+    "Le Vicomte",
+    "Moustache",
+    "Tournesol",
+];
 const GOUTS =
     "ancre aigle chope chouette fer foudre fourchette raisin lyre marteaux masques nounours palette plume raquette ballon skis voilier";
 const DECERNES = "bacchus coq volant cleSol homard";
@@ -219,6 +229,7 @@ export function exempleAuHasard(sauf = "", alea = Math.random, aujourdhui = new 
         diplomes: obtenus.filter((x) => x < annee || (finies && x === annee)),
         prive: ["architecture", "commerce", "ingenieur"].includes(filiere) && chance(0.4),
         parfait: finies && !reorientation && !refaites && !signes[reussie]?.rattrapage && chance(0.5),
+        surnom: chance(0.5) ? tirer(SURNOMS) : "",
         initiales: tirer([..."ACEJLMNR"]) + tirer([..."BDFGLMPV"]),
         bac,
         bacInitiales: general ? "" : serie,

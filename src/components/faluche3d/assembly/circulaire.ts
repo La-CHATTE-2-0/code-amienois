@@ -11,6 +11,7 @@ import {
     type PieceDuTour,
     type PlacementCirculaire,
     RAYON_TOUR,
+    videAvant,
 } from "./placementCirculaire";
 
 /** Creux de la palme de sciences, mesuré sur son modèle : place libre et milieu, en mètres. */
@@ -109,6 +110,7 @@ export class MontageCirculaire {
         return pieces.map((piece) => {
             const mesure = this.etabli.fabrique.mesurer(piece);
             const [largeur, hauteur] = [mesure.largeur * echelle, mesure.hauteur * echelle];
+            x += videAvant(piece) * echelle;
             const phi = this.etabli.tour.avancer(depart, x + largeur / 2);
             const objet = this.etabli.fabrique.duCirculaire(piece, echelle);
             const envers = "envers" in piece && piece.envers;
@@ -133,9 +135,11 @@ export class MontageCirculaire {
 
         /** Départ d'une rangée centrée dans le groupe. */
         const centrer = (rangee: number) => debut + ((largeur - rangee) / 2) * echelle;
+        // Les deux lignes du surnom ne touchent pas les bords du ruban
+        const [margeBas, margeHaut] = cle === "surnom" ? [0.0022, 0.0022] : [0.0008, 0.0004];
         if (sous) {
             this.aligner(cle, sous, centrer(largeurDe(sous, fabrique)), (hauteur) => [
-                BAS + 0.0008 + hauteur / 2,
+                BAS + margeBas + hauteur / 2,
                 0.0013 + sureleve,
             ]);
         }
@@ -155,7 +159,7 @@ export class MontageCirculaire {
                 "bas" in piece && piece.bas
                     ? BAS + 0.0035 + hauteur / 2
                     : sous
-                      ? HAUT - 0.0004 - hauteur / 2
+                      ? HAUT - margeHaut - hauteur / 2
                       : (BAS + HAUT) / 2;
             // Un insigne large et plat s'enfonce un peu dans l'arrondi du bandeau
             return [z, dessus - (l * l * 0.35) / (8 * RAYON_TOUR)];

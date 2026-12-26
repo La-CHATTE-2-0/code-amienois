@@ -114,13 +114,16 @@ describe("lien d'une faluche", () => {
         const { wrapper } = await mountWithRouter(ComposerFaluche, {}, suite?.lien);
         const lecture = () => wrapper.findComponent(LectureComposee).text();
         await vi.waitFor(() => expect(lecture()).toContain("Initiales AL"));
+        expect(lecture()).toContain("Surnom LE MARAICHEH");
         expect(lecture()).toContain("MIAGE PLUS");
     });
 
     it("la page prévient que les initiales sont dans le lien", async () => {
         const { wrapper } = await mountWithRouter(ComposerFaluche);
         await appuyer(wrapper, "Partager");
-        await vi.waitFor(() => expect(document.body.textContent).toContain("Le lien contient tes initiales"));
+        await vi.waitFor(() =>
+            expect(document.body.textContent).toContain("Le lien contient ton surnom, tes initiales"),
+        );
     });
 });
 
@@ -155,6 +158,27 @@ describe("formulaire", () => {
         const wrapper = mount(FormulaireFaluche, { props: { modelValue } });
         for (const titre of wrapper.findAll(".v-expansion-panel-title")) await titre.trigger("click");
         expect(wrapper.findAll("input").length).toBeGreaterThan(3);
+    });
+
+    it("les filières suivies après le baptême sont dans « Autres études », les autres dans « Études »", async () => {
+        const parcours = (["avant", "apres", "double"] as const).map((quand) => ({
+            ...autresEtudesVierges(),
+            filiere: { avant: "droit", apres: "lettres", double: "psychologie" }[quand],
+            quand,
+        }));
+        const modelValue = { ...reponsesVierges(), filiere: "pharmacie", parcours };
+        const wrapper = mount(FormulaireFaluche, { props: { modelValue } });
+        const volets = wrapper.findAll(".v-expansion-panel");
+        const autres = volets.find((volet) => volet.text().startsWith("Autres études"))!;
+        await autres.find(".v-expansion-panel-title").trigger("click");
+        expect(volets[0].findAll(".formulaire__bloc")).toHaveLength(2);
+        expect(autres.findAll(".formulaire__bloc")).toHaveLength(1);
+
+        const bouton = (texte: string) => autres.findAll("button").find((x) => x.text() === texte)!;
+        await bouton("Ajouter une filière").trigger("click");
+        expect(modelValue.parcours.map(({ quand }) => quand)).toEqual(["avant", "apres", "double", "apres"]);
+        await bouton("Retirer cette filière").trigger("click");
+        expect(modelValue.parcours.map(({ filiere }) => filiere)).toEqual(["droit", "psychologie", ""]);
     });
 
     it("cocher un insigne remplace celui de la même famille", async () => {

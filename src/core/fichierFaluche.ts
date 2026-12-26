@@ -1,5 +1,5 @@
 import { ASSOS, ASSOS_MAX, ELUS, ROLES_ASSO } from "./associationsFaluche";
-import { BACS, capitales, FOIS_MAX, lireAnnee } from "./circulaireFaluche";
+import { BACS, capitales, FOIS_MAX, lireAnnee, SURNOM_MAX } from "./circulaireFaluche";
 import { VILLES_PLUS } from "./compositionFaluche";
 import { BOURREAUX, CROIX, GRELOTS, ORDRES, ROLES_ACTIFS } from "./croixFaluche";
 import { ANNEES_MAX } from "./cursus";
@@ -141,6 +141,7 @@ const lireReponses = objet<Reponses>(reponsesVierges, {
     ...etudes,
     type: parmi("", "honoris"),
     couleurVelours: parmi("amarante", "noir"),
+    surnom: texte(SURNOM_MAX),
     initiales: texte(4),
     bac: cleDe(BACS),
     bacAnnee: annee,

@@ -37,6 +37,12 @@ describe("liste de courses", () => {
         });
     });
 
+    it("compte les petites lettres du surnom, sur ses deux lignes", () => {
+        const lettres = nombres({ surnom: "Le Maraicheh" });
+        expect(lettres).toMatchObject({ "Lettre L, petit modèle": 1, "Lettre E, petit modèle": 2 });
+        expect(Object.values(lettres).reduce((total, n) => total + n)).toBe(11);
+    });
+
     it("compte les initiales de la spécialité, à chaque palme de sciences", () => {
         expect(nombres({ filiere: "sciences", specialite: "MG", annee: 4 })).toMatchObject({
             "Lettre M, petit modèle": 2,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ASSOS } from "../../src/core/associationsFaluche";
-import { BACS, peutEtreParfait } from "../../src/core/circulaireFaluche";
+import { BACS, peutEtreParfait, SURNOM_MAX } from "../../src/core/circulaireFaluche";
 import { composer } from "../../src/core/compositionFaluche";
 import { croixDe } from "../../src/core/croixFaluche";
 import { exempleAuHasard } from "../../src/core/exempleFaluche";
@@ -38,6 +38,11 @@ describe("exemple au hasard", () => {
     it("l'outil n'y trouve rien à corriger", () => {
         const aRevoir = tirages.flatMap(({ r }) => composer(r).lignes.filter(({ statut }) => statut === "choix"));
         expect(aRevoir).toEqual([]);
+    });
+
+    it("le surnom tient dans son champ, et tous les exemples n'en ont pas", () => {
+        expect(fautifs(({ surnom }) => surnom.length <= SURNOM_MAX)).toEqual([]);
+        expect(new Set(tirages.map(({ r }) => !!r.surnom)).size).toBe(2);
     });
 
     it("le bac existe l'année où il est obtenu", () => {

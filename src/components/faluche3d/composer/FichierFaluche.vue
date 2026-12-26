@@ -68,7 +68,7 @@ async function lireFichier() {
 const maraicheh = () => ({
     reponses: reponsesMaraicheh(),
     incomplet: false,
-    message: "Faluche de Le MaraiCHEH ouverte. La vraie a plus de pièces, dont son surnom et sa croix.",
+    message: "Faluche de Le MaraiCHEH ouverte. La vraie a plus de pièces, dont sa croix.",
 });
 
 // Lien reçu. L'adresse est vidée ensuite : recharger la page ou la copier ne reprend pas l'ancienne faluche
