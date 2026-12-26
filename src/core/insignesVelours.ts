@@ -317,6 +317,18 @@ export const GROUPES: GroupeInsignes[] = [
     },
 ];
 
+/** Pièces dont le sens de port change la signification (article 8) : elles restent bien droites. */
+export const SENS_IMPORTANT = new Set([
+    "Bacchus",
+    "Bacchus_troue",
+    "Chameau",
+    "Cochon",
+    "Parapluie_envers",
+    "Parapluie_ouvert",
+    "Raisin",
+    "Squelette",
+]);
+
 /** Exemplaires d'un même insigne. */
 export const EXEMPLAIRES_MAX = 9;
 
