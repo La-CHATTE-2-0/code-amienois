@@ -1,6 +1,6 @@
 {
   "name": "code-amienois",
-  "version": "2.30.0",
+  "version": "2.30.1",
   "description": "Code de la faluche PWA",
   "private": true,
   "type": "module",
