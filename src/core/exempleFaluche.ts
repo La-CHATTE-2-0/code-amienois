@@ -16,34 +16,31 @@ interface EtudesPossibles {
     bacs: string[];
     /** Associations de la filière à Amiens. */
     assos?: string[];
-    /** Ne s'étudie pas à Amiens. */
-    ailleurs?: boolean;
+    /** S'étudie aussi à Saint-Quentin. */
+    saintQuentin?: boolean;
 }
 
-/** Filières des exemples, celles où l'on entre après le bac. */
+/** Filières des exemples : on y entre après le bac, à Amiens. */
 const ETUDES: Record<string, EtudesPossibles> = {
     medecine: { bacs: ["S-SVT", "S"], assos: ["CMA"] },
     pharmacie: { bacs: ["S-SVT", "S"], assos: ["AEPA"] },
     sageFemme: { bacs: ["S-SVT"], assos: ["AESFA"] },
-    dentaire: { bacs: ["S-SVT", "S"], ailleurs: true },
     kine: { bacs: ["S-SVT", "S"] },
-    infirmier: { bacs: ["S-SVT", "ES", "ST2S"], assos: ["CéIA"] },
+    infirmier: { bacs: ["S-SVT", "ES", "ST2S"], assos: ["CéIA"], saintQuentin: true },
     paramedical: { bacs: ["S-SVT", "ST2S"] },
     social: { bacs: ["ES", "ST2S"] },
     sciences: { bacs: ["S", "S-SVT"], assos: ["AESA"] },
     staps: { bacs: ["S", "ES"], assos: ["ASA / ADESA"] },
-    ingenieur: { bacs: ["S", "STI2D"] },
-    architecture: { bacs: ["S", "ES"], ailleurs: true },
+    ingenieur: { bacs: ["S", "STI2D"], saintQuentin: true },
     iut: { bacs: ["S", "ES", "STMG"], assos: ["InfoContact"] },
-    iutGmp: { bacs: ["S", "STI2D"], assos: ["AEMIA"] },
-    bts: { bacs: ["ES", "STMG"] },
+    iutGmp: { bacs: ["S", "STI2D"], assos: ["AEMIA"], saintQuentin: true },
+    bts: { bacs: ["ES", "STMG"], saintQuentin: true },
     taupe: { bacs: ["S"] },
-    khagne: { bacs: ["L", "ES"] },
+    khagne: { bacs: ["L", "ES"], saintQuentin: true },
     prepaCommerce: { bacs: ["ES", "S"] },
     droit: { bacs: ["ES", "L"], assos: ["BED"] },
     economie: { bacs: ["ES", "S"] },
     commerce: { bacs: ["ES", "S"] },
-    sciencesPo: { bacs: ["ES", "L"], ailleurs: true },
     histoire: { bacs: ["L", "ES"], assos: ["Histoire De"] },
     geographie: { bacs: ["ES", "L"] },
     lettres: { bacs: ["L"] },
@@ -56,18 +53,16 @@ const ETUDES: Record<string, EtudesPossibles> = {
     musicologie: { bacs: ["L"] },
 };
 const ASSOS_VILLE = ["CHATTE 2.0", "FAEP"];
-/** Villes où toutes ces filières existent. */
-const AUTRES_VILLES = ["Bordeaux", "Lille", "Lyon", "Paris", "Rennes", "Strasbourg", "Toulouse"];
 const EN_ALTERNANCE = ["bts", "commerce", "ingenieur", "iut", "iutGmp"];
 const AVEC_CONSEIL_UFR = ["droit", "medecine", "pharmacie", "sciences", "staps"];
 
 /** Dernière année possible : au-delà, internat ou métier différent. */
-const DERNIERE: Record<string, number> = { dentaire: 6, infirmier: 3, paramedical: 3, pharmacie: 6 };
+const DERNIERE: Record<string, number> = { infirmier: 3, paramedical: 3, pharmacie: 6 };
 const DERNIERE_MAX = 8;
 /** Peu d'exemples vont plus loin. */
 const DERNIERE_COURANTE = 5;
 /** Diplômes qu'on ne demande pas quand on va plus loin, puis ceux qui ne finissent pas les études. */
-const DIPLOME_RARE = /^(Bachelor|Diplôme en 4 ans|HMONP|Maîtrise)/;
+const DIPLOME_RARE = /^(Bachelor|Diplôme en 4 ans|Maîtrise)/;
 const DIPLOME_DE_PASSAGE = /^DF/;
 /** Les bacs technologiques ont pris leurs noms actuels. */
 const PREMIER_BAC = 2014;
@@ -99,6 +94,7 @@ const INSIGNE_PROVINCE: Record<string, string> = {
 
 /**
  * Faluche au hasard, avec une histoire qui se tient : bac, études, couture, associations et croix dans l'ordre.
+ * Le baptême est toujours à Amiens ou à Saint-Quentin, les villes du code amiénois.
  * sauf : filière affichée, pour changer de couleur d'un exemple à l'autre.
  */
 export function exempleAuHasard(sauf = "", alea = Math.random, aujourdhui = new Date()): Reponses {
@@ -117,7 +113,7 @@ export function exempleAuHasard(sauf = "", alea = Math.random, aujourdhui = new 
     // La couleur d'abord : les filières en satin jaune sont bien plus nombreuses que les autres
     const teinte = (cle: string) => FILIERES[cle]?.teinte;
     const possibles = Object.keys(ETUDES).filter(
-        (cle) => teinte(cle) !== teinte(sauf) && !(aAmiens && ETUDES[cle].ailleurs),
+        (cle) => teinte(cle) !== teinte(sauf) && (aAmiens || ETUDES[cle].saintQuentin),
     );
     const couleur = tirer([...new Set(possibles.map(teinte))]);
     const filiere = tirer(possibles.filter((cle) => teinte(cle) === couleur));
@@ -182,7 +178,7 @@ export function exempleAuHasard(sauf = "", alea = Math.random, aujourdhui = new 
         parcours.push({ ...autresEtudesVierges(), filiere: quittee, annee: 1, fin: "abandon" });
     }
 
-    // Associations et croix sont celles d'Amiens
+    // Les associations sont celles d'Amiens
     const choisies: AssociationChoisie[] = [];
     if (aAmiens) {
         const miage = specialite === "MG";
@@ -202,15 +198,19 @@ export function exempleAuHasard(sauf = "", alea = Math.random, aujourdhui = new 
 
     let role = "";
     let retraite: Reponses["retraite"] = "";
-    if (aAmiens && croixDe(filiere) && anciennete >= 3 && chance(0.4)) retraite = tirer(["gm", "gc"] as const);
-    if (aAmiens && !finies && anciennete >= (retraite ? 4 : 2) && chance(0.5)) {
-        const croix = croixDe(filiere) ? { "": ["gm", "gc"], gc: ["gm"], gm: [] }[retraite] : [];
-        role = tirer([...croix, ...(bourreauDe(filiere) ? ["bourreau"] : []), "eveque"]);
+    // À Saint-Quentin, la croix est celle de la ville
+    const croixPossible = !aAmiens || !!croixDe(filiere);
+    if (croixPossible && anciennete >= 3 && chance(0.4)) retraite = tirer(["gm", "gc"] as const);
+    if (!finies && anciennete >= (retraite ? 4 : 2) && chance(0.5)) {
+        const croix = croixPossible ? { "": ["gm", "gc"], gc: ["gm"], gm: [] }[retraite] : [];
+        const amienois = aAmiens ? [...(bourreauDe(filiere) ? ["bourreau"] : []), "eveque"] : [];
+        const roles = [...croix, ...amienois];
+        if (roles.length) role = tirer(roles);
     }
 
     const villes = Object.keys(VILLES).filter((nom) => PROVINCES[VILLES[nom].province]);
     const picardes = villes.filter((nom) => VILLES[nom].province === "Picardie");
-    const villeNaissance = tirer(aAmiens && chance(0.6) ? picardes : villes);
+    const villeNaissance = tirer(chance(0.6) ? picardes : villes);
     const regional = INSIGNE_PROVINCE[VILLES[villeNaissance].province];
 
     const cousue = chance(0.7);
@@ -228,21 +228,23 @@ export function exempleAuHasard(sauf = "", alea = Math.random, aujourdhui = new 
         specialite,
         parcours,
         diplomes: obtenus.filter((x) => x < annee || (finies && x === annee)),
-        prive: ["architecture", "commerce", "ingenieur"].includes(filiere) && chance(0.4),
+        prive: ["commerce", "ingenieur"].includes(filiere) && chance(0.4),
         parfait: finies && !reorientation && !refaites && !signes[reussie]?.rattrapage && chance(0.5),
         surnom: chance(0.5) ? tirer(SURNOMS) : "",
         initiales: tirer([..."ACEJLMNR"]) + tirer([..."BDFGLMPV"]),
         bac,
         bacInitiales: general ? "" : serie,
         bacAnnee,
-        villeEtude: aAmiens ? "Amiens" : tirer(AUTRES_VILLES),
+        villeEtude: aAmiens ? "Amiens" : "Saint-Quentin",
         villeNaissance,
         assos: choisies,
         elus:
             annee > 1 && chance(0.12) ? [tirer(AVEC_CONSEIL_UFR.includes(filiere) ? ["crous", "ufr"] : ["crous"])] : [],
         devise: chance(0.35) ? tirer(DEVISES) : "",
         role,
+        croixRuban: aAmiens ? "" : "ville",
         retraite,
+        retraiteRuban: aAmiens ? "" : "ville",
         retraiteGC: retraite === "gm" && chance(0.5),
         anatomie: tirer(["", "oppose", "meme", "deux"] as const),
         couple: tirer(["", "celibataire", "couple"] as const),
