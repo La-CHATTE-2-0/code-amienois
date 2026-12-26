@@ -31,7 +31,8 @@ const PARCOURS_MAX = 10;
 /** Le message est montré tel quel. */
 export class ErreurFichier extends Error {}
 
-export const nomFichier = ({ initiales }: Reponses) => `faluche-${capitales(initiales, 4) || "a-monter"}.json`;
+export const nomFichier = ({ initiales }: Reponses, extension = "json") =>
+    `faluche-${capitales(initiales, 4) || "a-monter"}.${extension}`;
 
 export const ecrireFaluche = (reponses: Reponses) =>
     JSON.stringify({ format: FORMAT, version: VERSION, reponses }, null, 2);

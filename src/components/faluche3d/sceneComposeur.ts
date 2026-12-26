@@ -40,6 +40,7 @@ import {
     type Vue,
     vueDuRuban,
     VUE_BASSE,
+    VUE_PHOTO,
     VUES,
 } from "./vues";
 
@@ -63,6 +64,8 @@ export interface SceneComposeur {
     articles(cle: string): Article[];
     /** Redresse le velours, qui cache sinon le côté gauche du circulaire. */
     redresser(droit: boolean): void;
+    /** La faluche entière sur fond transparent, vue du côté affiché. */
+    photographier(largeur: number, hauteur: number): HTMLCanvasElement | undefined;
     redimensionner(): void;
     detruire(): void;
 }
@@ -95,7 +98,8 @@ export async function creerScene(
     const [base, matieres] = await Promise.all([chargeur.loadAsync(`${DOSSIER}/base.glb`), Matieres.charger(DOSSIER)]);
 
     const rendu = new WebGLRenderer({ canvas, antialias: true, alpha: true });
-    rendu.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const finesse = Math.min(window.devicePixelRatio, 2);
+    rendu.setPixelRatio(finesse);
     rendu.toneMapping = ACESFilmicToneMapping;
     rendu.shadowMap.enabled = true;
     const scene = new Scene();
@@ -211,6 +215,11 @@ export async function creerScene(
         }
         return bouge;
     }
+    function dessiner() {
+        const { x, y, z } = camera.position.clone().sub(controles.target).normalize();
+        lumiere.position.set(x * 0.7 - z * 0.35, Math.max(0.25, y * 0.6 + 0.35), z * 0.7 + x * 0.35);
+        rendu.render(scene, camera);
+    }
     function boucle(maintenant: number) {
         const dt = MathUtils.clamp((maintenant - avant) / 1000, 0, 0.05);
         avant = maintenant;
@@ -227,9 +236,7 @@ export async function creerScene(
             suivreVelours();
             bouge = true;
         }
-        const { x, y, z } = camera.position.clone().sub(controles.target).normalize();
-        lumiere.position.set(x * 0.7 - z * 0.35, Math.max(0.25, y * 0.6 + 0.35), z * 0.7 + x * 0.35);
-        rendu.render(scene, camera);
+        dessiner();
         image = bouge ? requestAnimationFrame(boucle) : 0;
     }
     function reveiller() {
@@ -342,6 +349,29 @@ export async function creerScene(
         redresser(droit) {
             chuteVoulue = droit ? 0 : 1;
             reveiller();
+        },
+        photographier(largeur, hauteur) {
+            if (detruite || rendu.getContext().isContextLost()) return;
+            const affichee = lireOrbite(camera, controles.target);
+            const { angle, elevation } = trajet?.a ?? affichee;
+            // Les pièces en train de se poser le sont d'un coup : l'attente d'abord, le mouvement ensuite
+            poserPieces(60);
+            poserPieces(60);
+            rendu.setPixelRatio(1);
+            rendu.setSize(largeur, hauteur, false);
+            camera.aspect = largeur / hauteur;
+            camera.updateProjectionMatrix();
+            placer({ ...orbiteDe(elevation > 0.8 ? VUES.dessus : VUE_PHOTO, camera), angle, elevation });
+            dessiner();
+            const image = document.createElement("canvas");
+            Object.assign(image, { width: largeur, height: hauteur });
+            image.getContext("2d")?.drawImage(canvas, 0, 0);
+            // Tout revient en place avant que la page ne se redessine
+            rendu.setPixelRatio(finesse);
+            placer(affichee);
+            redimensionner();
+            dessiner();
+            return image;
         },
         redimensionner,
         detruire() {

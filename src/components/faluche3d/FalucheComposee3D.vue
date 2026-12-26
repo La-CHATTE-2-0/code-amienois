@@ -106,6 +106,7 @@ defineExpose({
         scene?.montrer(cle);
         articles.value = scene?.articles(cle) ?? [];
     },
+    photographier: (largeur: number, hauteur: number) => scene?.photographier(largeur, hauteur),
     voirEntiere() {
         entiere = true;
         voir("ensemble");

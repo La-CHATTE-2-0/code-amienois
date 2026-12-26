@@ -50,7 +50,12 @@ const pieceTouchee = computed({
                 Réponds au formulaire : ta faluche se monte en 3D selon le code amiénois, avec le sens de chaque ruban
                 et de chaque insigne. Touche une pièce pour savoir où la trouver.
             </p>
-            <FichierFaluche class="my-3" :reponses="reponses" @ouvrir="(lues) => remplacer(lues, reponses)" />
+            <FichierFaluche
+                class="my-3"
+                :reponses="reponses"
+                :photographier="(largeur, hauteur) => faluche?.photographier(largeur, hauteur)"
+                @ouvrir="(lues) => remplacer(lues, reponses)"
+            />
 
             <div class="composer">
                 <div class="composer__scene d-print-none">
