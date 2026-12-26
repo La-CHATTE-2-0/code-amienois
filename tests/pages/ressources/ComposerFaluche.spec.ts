@@ -25,7 +25,7 @@ const appuyer = (wrapper: VueWrapper, texte: string) =>
         .find((bouton) => bouton.text() === texte)!
         .trigger("click");
 
-describe("page « Monter sa faluche »", () => {
+describe("page « Faluche designer »", () => {
     // happy-dom n'a pas WebGL : la page se comporte comme sur un appareil sans 3D
     it("sans 3D, la lecture suit quand même le formulaire", async () => {
         const { wrapper } = await mountWithRouter(ComposerFaluche);
@@ -97,7 +97,7 @@ describe("fichier d'une faluche", () => {
 });
 
 describe("lien d'une faluche", () => {
-    const lien = (initiales: string) => lienFaluche({ ...reponsesVierges(), initiales }, "/monter-sa-faluche");
+    const lien = (initiales: string) => lienFaluche({ ...reponsesVierges(), initiales }, "/faluche-designer");
     beforeEach(() => (document.body.innerHTML = ""));
 
     it("s'ouvre à l'arrivée, et demande avant de remplacer une faluche commencée", async () => {

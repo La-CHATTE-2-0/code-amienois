@@ -197,10 +197,17 @@ describe("router", () => {
 
     it("charge chaque page à la demande", async () => {
         for (const route of router.getRoutes()) {
+            if (route.redirect) continue;
             const component = route.components?.default as any;
             const resolved = typeof component === "function" ? await component() : component;
             expect(resolved, route.path).toBeTruthy();
         }
+    });
+
+    it("garde les faluches partagées avec l'ancienne adresse", async () => {
+        await router.push("/monter-sa-faluche#f1abc");
+        expect(router.currentRoute.value.fullPath).toBe(`${pages.composer_faluche.url}#f1abc`);
+        await router.push(pages.code.url);
     });
 
     it("gère la position de défilement", () => {

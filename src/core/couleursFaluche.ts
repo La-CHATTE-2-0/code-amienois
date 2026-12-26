@@ -15,7 +15,7 @@ export const COULEURS = {
     violet: "#4d2286",
     violetClair: "#8a3cc0",
     /** Violet foncé des sages-femmes d'Amiens (article 6). */
-    fiolet: "#2c1355",
+    fiolet: "#520739",
     fuchsia: "#c4086f",
     rose: "#d9669a",
     roseClair: "#e3a0bb",
