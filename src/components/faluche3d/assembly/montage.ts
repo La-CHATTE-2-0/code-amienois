@@ -6,6 +6,7 @@ import { poserOfficiels } from "./officiels";
 import { pendreOrdres } from "./ordres";
 import { pendreAuTour } from "./pendus";
 import { placerCirculaire } from "./placementCirculaire";
+import { pendreSecu } from "./secu";
 import { coudreVilles, poserEcussons } from "./villes";
 
 /** Ce qui n'a pas pu être montré tel quel. */
@@ -37,6 +38,7 @@ export function monter(composition: Composition, outils: Outils): Montage {
     const { velours, absents } = poserOfficiels(etabli, composition, [...rubansDroits, ...ecussonsDroits]);
     pendreAuTour(etabli, composition, { pendus: placement.pendus, insignes });
     pendreOrdres(etabli, composition.ordres, gaucheElu);
+    if (composition.secu) pendreSecu(etabli, composition.secu, placement.secu);
     const { echelle, bout } = placement;
     const circulaire = Math.min(echelle, bout?.echelle ?? 1);
     return { pieces: etabli.pieces, ajustements: { velours, circulaire, deborde: !!bout, absents } };

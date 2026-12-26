@@ -24,8 +24,16 @@ const cles = (liste: { cle: string }[]) => liste.map(({ cle }) => cle);
 
 describe("composition de la faluche", () => {
     it("une faluche vierge ne porte rien et n'a rien à lire", () => {
-        const { circulaire, croix, retraite, elu, abeille, velours, separes, ...listes } = vierge();
-        expect([croix, retraite, elu, abeille, velours, separes]).toEqual([null, null, null, null, null, false]);
+        const { circulaire, croix, retraite, elu, abeille, secu, velours, separes, ...listes } = vierge();
+        expect([croix, retraite, elu, abeille, secu, velours, separes]).toEqual([
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            false,
+        ]);
         for (const [nom, liste] of Object.entries(listes)) expect(liste, nom).toEqual([]);
         expect([circulaire.groupes, circulaire.sections, circulaire.liseres]).toEqual([[], [], []]);
     });
@@ -145,6 +153,13 @@ describe("textes de la lecture", () => {
             ]),
         );
         expect(textes.filter((texte) => /article \d|code/i.test(texte))).toEqual([]);
+    });
+
+    it("la sécu est facultative et se lit en une ligne", () => {
+        const secu = (r: Partial<Reponses>) => lues(r).filter((texte) => texte.startsWith("Sécu"));
+        expect(secu({})).toEqual([]);
+        expect(secu({ secu: "oeillet" })).toEqual(["Sécu : chaîne sur œillet, avec maillon rapide"]);
+        expect(secu({ type: "honoris", secu: "sangle" })).toHaveLength(1);
     });
 
     it("le bourreau Inter-Velours est nommé comme sa croix", () => {

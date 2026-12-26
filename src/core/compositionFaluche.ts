@@ -38,6 +38,7 @@ import {
 import { filiereDe, FILIERES } from "./filieres";
 import { INSIGNES } from "./insignesVelours";
 import { type Annee, type Reponses, reponsesVierges } from "./reponsesFaluche";
+import { ATTACHES, FERMETURES, type Secu } from "./secuFaluche";
 import { PROVINCES, type Ville, VILLES } from "./villesFaluche";
 
 /** Place d'un ruban de ville : de l'avant vers l'arrière à gauche, province et naissance à droite. */
@@ -135,6 +136,8 @@ export interface Composition {
     retraite: CroixPortee | null;
     pendus: RubanPorte[];
     ordres: OrdrePorte[];
+    /** Attache de sécurité, à l'arrière. */
+    secu: Secu | null;
     lignes: LigneLecture[];
 }
 
@@ -434,12 +437,24 @@ function composerOrdres(r: Reponses, dire: Dire): OrdrePorte[] {
     return portes;
 }
 
+/** Sécu à l'arrière, comme dans le « Guide Sécu' ». */
+function composerSecu({ secu: attache, secuFermeture: fermeture }: Reponses, dire: Dire): Secu | null {
+    if (!ATTACHES[attache]) return null;
+    const [ou, ferme] = [ATTACHES[attache], FERMETURES[fermeture]].map(({ nom }) => minuscule(nom));
+    dire("secu", "circulaire", "Sécu", `chaîne sur ${ou}, avec ${ferme}`);
+    return { attache, fermeture };
+}
+
 /** Une faluche Honoris Causa ne porte ni études, ni croix, ni vie falucharde. */
 function garderHonoris(r: Reponses): Reponses {
-    const { type, couleurVelours, villeNaissance, villeEtude, assos, devise, ordres, nombres } = r;
+    const { type, couleurVelours, villeNaissance, villeEtude, assos, devise, ordres, nombres, secu, secuFermeture } = r;
     const insignes = r.insignes.filter((cle) => !INSIGNES[cle]?.circulaire);
     const vierge = reponsesVierges();
-    return { ...vierge, type, couleurVelours, villeNaissance, villeEtude, assos, devise, ordres, insignes, nombres };
+    return {
+        ...vierge,
+        ...{ type, couleurVelours, villeNaissance, villeEtude, assos, devise, ordres, insignes, nombres },
+        ...{ secu, secuFermeture },
+    };
 }
 
 function composerHonoris(dire: Dire): Composition["circulaire"] {
@@ -488,6 +503,7 @@ export function composer(reponses: Reponses): Composition {
         circulaire = { couleur: couleurs[0], front, groupes, sections, liseres };
     }
 
+    const secu = composerSecu(r, dire);
     const composition: Composition = {
         velours: honoris && r.couleurVelours !== "noir" ? C.amarante : null,
         circulaire,
@@ -502,6 +518,7 @@ export function composer(reponses: Reponses): Composition {
         retraite: composerCroix(r, "retraite", dire),
         pendus: composerPendus(r, dire),
         ordres: composerOrdres(r, dire),
+        secu,
         lignes,
     };
 

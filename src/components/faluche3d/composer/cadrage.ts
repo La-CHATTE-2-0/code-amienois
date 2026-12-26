@@ -10,6 +10,7 @@ export function vueDeLaPiece({ cle, groupe, rigides, phi = 0 }: PieceMontee): Vu
         const a = MathUtils.degToRad(phi + 180);
         return { angle: phi, elevation: 3, distance: 0.42, cible: [0.06 * Math.cos(a), 0.06 * Math.sin(a), -0.03] };
     }
+    if (cle === "secu") return { angle: phi - 14, elevation: 5, distance: 0.5, cible: [0, 0.07, -0.07] };
     if (/^(elu|grelot)$/.test(cle)) return { angle: phi, elevation: 8, distance: 0.66, cible: [0, 0.06, -0.05] };
 
     const milieu = rigides[rigides.length >> 1]?.objet;

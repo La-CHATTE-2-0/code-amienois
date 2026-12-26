@@ -5,6 +5,7 @@ import { DRAPEAUX } from "./drapeaux";
 import { FILIERES, RATTACHEMENTS, SPECIALITES } from "./filieres";
 import { INSIGNES } from "./insignesVelours";
 import { associationVierge, autresEtudesVierges, reponsesVierges, villeVierge } from "./reponsesFaluche";
+import { ATTACHES, FERMETURES } from "./secuFaluche";
 import { VILLES } from "./villesFaluche";
 
 /** Noms et choix du formulaire, écrits en trois signes dans un lien. Les autres textes sont écrits en entier. */
@@ -16,7 +17,7 @@ export const MOTS = [
         ...[ASSOS, BACS, BOURREAUX, CROIX, DRAPEAUX, ELUS, FILIERES, GRELOTS, INSIGNES, ORDRES].flatMap((x) =>
             Object.keys(x),
         ),
-        ...[ROLES_ACTIFS, ROLES_ASSO, SPECIALITES, VILLES].flatMap((x) => Object.keys(x)),
+        ...[ROLES_ACTIFS, ROLES_ASSO, SPECIALITES, VILLES, ATTACHES, FERMETURES].flatMap((x) => Object.keys(x)),
         ...RATTACHEMENTS,
         ...["major", "rattrapage", "alternance", "equivalence", "perte", "quille", "sabbatique", "etranger"],
         ...["avant", "apres", "double", "cycle", "abandon", "petites", "honoris", "celibataire", "couple"],

@@ -40,6 +40,7 @@ const remplie = (): Reponses => ({
     insignes: ["epee", "champagne", "bordeaux"],
     nombres: { hache: 2, epee: 9, champagne: 3 },
     ordres: Object.keys(ORDRES),
+    ...{ secu: "sangle", secuFermeture: "anneau" },
 });
 /** Fichier au bon format, avec ces réponses-là. */
 const fichier = (reponses: unknown, plus = {}) =>

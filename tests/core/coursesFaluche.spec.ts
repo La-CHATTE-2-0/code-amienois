@@ -30,6 +30,14 @@ describe("liste de courses", () => {
         });
     });
 
+    it("la sécu demande une chaîne et deux fermetures", () => {
+        expect(nombres({ secu: "oeillet" })).toEqual({
+            "Œillet, posé par un cordonnier": 1,
+            "Chaîne en métal": 1,
+            "Maillon rapide": 2,
+        });
+    });
+
     it("compte chaque exemplaire d'un insigne", () => {
         const insignes = ["champagne", "bordeaux"];
         expect(nombres({ insignes, nombres: { champagne: 3 } })).toMatchObject({
