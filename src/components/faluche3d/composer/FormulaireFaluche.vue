@@ -9,7 +9,7 @@ import { GROUPES, INSIGNES } from "../../../core/insignesVelours";
 import { associationVierge, type Reponses, villeVierge } from "../../../core/reponsesFaluche";
 import { ATTACHES, FERMETURES } from "../../../core/secuFaluche";
 import { VILLES } from "../../../core/villesFaluche";
-import { chercher, choix, choixNommes } from "./choix";
+import { chercher, choix, choixFilieres, choixNommes } from "./choix";
 import EtudesFaluche from "./EtudesFaluche.vue";
 import NombreInsigne from "./NombreInsigne.vue";
 import ParcoursFaluche from "./ParcoursFaluche.vue";
@@ -21,17 +21,16 @@ const suites = computed(() => enchainer(reponses.value));
 const principale = computed(() => suites.value.find((suite) => suite.principale));
 const parfaitPossible = computed(() => peutEtreParfait(reponses.value));
 
-const filieres = choixNommes(FILIERES);
+const filieres = choixFilieres();
 const bacs = choixNommes(BACS);
 const roles = choix(ROLES_ASSO);
-// La Picardie en premier
+/** Premières villes des listes ; ensuite la Picardie, puis les autres. */
+const EN_TETE = ["Amiens", "Saint-Quentin", "Beauvais", "Abbeville", "Compiègne"];
+const rangVille = (nom: string) =>
+    EN_TETE.includes(nom) ? EN_TETE.indexOf(nom) : EN_TETE.length + Number(VILLES[nom].province !== "Picardie");
 const villes = Object.entries(VILLES)
     .map(([title, { province }]) => ({ title, value: title, props: { subtitle: province } }))
-    .sort(
-        (a, b) =>
-            Number(b.props.subtitle === "Picardie") - Number(a.props.subtitle === "Picardie") ||
-            a.title.localeCompare(b.title, "fr"),
-    );
+    .sort((a, b) => rangVille(a.title) - rangVille(b.title) || a.title.localeCompare(b.title, "fr"));
 /** Chaque association ne se choisit qu'une fois. */
 const associations = (rang: number) =>
     Object.entries(ASSOS)
@@ -41,13 +40,13 @@ const associations = (rang: number) =>
 const croixProposees = computed(() => {
     const sienne = CROIX[croixDe(reponses.value.filiere)];
     return [
-        ...choixNommes(CROIX, sienne ? `Ta filière : ${sienne.nom}` : "À choisir"),
+        ...choixNommes(CROIX, sienne ? `Ton groupe : ${sienne.nom}` : "À choisir"),
         { title: "Ta ville d'étude", value: "ville" },
     ];
 });
 const bourreaux = computed(() => {
     const sien = BOURREAUX[bourreauDe(reponses.value.filiere)];
-    return choixNommes(BOURREAUX, sien ? `Ta filière : ${sien.nom}` : "À choisir");
+    return choixNommes(BOURREAUX, sien ? `Ton groupe : ${sien.nom}` : "À choisir");
 });
 
 function cocherInsigne(cle: string, coche: boolean) {

@@ -347,7 +347,7 @@ function composerCroix(r: Reponses, cle: CroixPortee["cle"], dire: Dire): CroixP
             `Croix de ${titre}${retraite ? " à la retraite" : ""}`,
             choix === "ville"
                 ? "choisis d'abord ta ville d'étude, le ruban prend ses couleurs"
-                : "choisis de quelle filière, toutes n'ont pas de croix",
+                : "choisis de quelle filière",
             true,
         );
         return null;
@@ -368,7 +368,8 @@ function composerCroix(r: Reponses, cle: CroixPortee["cle"], dire: Dire): CroixP
         }
     } else if (rubanFiliere) {
         // Emblème de sa filière, sur le ruban de la croix
-        insignes = (croix.filieres.includes(r.filiere) ? FILIERES[r.filiere] : rubanFiliere).embleme.pieces;
+        const sien = croix.filieres.includes(r.filiere) ? FILIERES[r.filiere].embleme.pieces : [];
+        insignes = sien.length ? sien : rubanFiliere.embleme.pieces;
     }
     return {
         cle,

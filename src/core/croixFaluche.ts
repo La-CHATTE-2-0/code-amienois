@@ -3,26 +3,61 @@ import { FILIERES } from "./filieres";
 
 export interface Croix {
     nom: string;
-    /** Filière qui donne la couleur du ruban. */
+    /** Filière qui baptise ce groupe, et donne la couleur du ruban. */
     ruban: string;
-    /** Filières qui portent cette croix. */
+    /** Ruban de bourreau du groupe. */
+    bourreau: string;
+    /** Titre du groupe dans la liste des filières. */
+    groupe: string;
+    /** Filières du groupe : toutes portent cette croix. */
     filieres: string[];
 }
 
-/** Croix d'Amiens : les cinq filières de la page « Historique des GM ». */
+/** Les droits baptisent les autres satins, et l'assistante sociale malgré son velours. */
+const interfiliere = Object.keys(FILIERES)
+    .filter((cle) => cle === "social" || (FILIERES[cle].matiere === "satin" && !["sciences", "droit"].includes(cle)))
+    .sort((a, b) => FILIERES[a].nom.localeCompare(FILIERES[b].nom, "fr"));
+
+/** Croix d'Amiens : les cinq filières de la page « Historique des GM ». On porte celle de la filière qui baptise. */
 export const CROIX: Record<string, Croix> = {
-    sciences: { nom: "Sciences", ruban: "sciences", filieres: ["sciences"] },
-    droit: { nom: "Droit", ruban: "droit", filieres: ["droit"] },
-    medecine: { nom: "Médecine", ruban: "medecine", filieres: ["medecine"] },
-    pharmacie: { nom: "Pharmacie", ruban: "pharmacie", filieres: ["pharmacie"] },
+    sciences: {
+        nom: "Sciences",
+        ruban: "sciences",
+        bourreau: "sciences",
+        groupe: "Satin : Sciences",
+        filieres: ["sciences"],
+    },
+    droit: {
+        nom: "Droit",
+        ruban: "droit",
+        bourreau: "interFilieres",
+        groupe: "Satin : Droit et Interfilière",
+        filieres: ["droit", ...interfiliere],
+    },
     interVelours: {
         nom: "Inter-Velours (sage-femme)",
         ruban: "sageFemme",
-        filieres: ["sageFemme", "infirmier", "kine", "paramedical"],
+        bourreau: "sageFemme",
+        groupe: "Velours : Inter-Velours",
+        filieres: ["sageFemme", "infirmier", "paramedical", "preparateur", "thanatologieConcours"],
+    },
+    pharmacie: {
+        nom: "Pharmacie",
+        ruban: "pharmacie",
+        bourreau: "pharmacie",
+        groupe: "Velours : Pharmacie",
+        filieres: ["pharmacie"],
+    },
+    medecine: {
+        nom: "Médecine",
+        ruban: "medecine",
+        bourreau: "medecine",
+        groupe: "Velours : Médecine",
+        filieres: ["medecine", "dentaire", "kine", "osteopathie", "veterinaire", "prepaSante"],
     },
 };
 
-/** Croix de cette filière, vide si elle n'en a pas. */
+/** Croix de cette filière, vide si elle n'est pas choisie. */
 export const croixDe = (filiere: string) =>
     Object.keys(CROIX).find((cle) => CROIX[cle].filieres.includes(filiere)) ?? "";
 
@@ -110,12 +145,8 @@ export const BOURREAUX: Record<string, Bourreau> = {
     },
 };
 
-/** Ruban de bourreau de cette filière, vide si aucun des cinq ne correspond. */
-export function bourreauDe(filiere: string): string {
-    if (BOURREAUX[filiere]) return filiere;
-    if (croixDe(filiere) === "interVelours") return "sageFemme";
-    return FILIERES[filiere]?.matiere === "satin" ? "interFilieres" : "";
-}
+/** Ruban de bourreau de cette filière, vide si elle n'est pas choisie. */
+export const bourreauDe = (filiere: string) => CROIX[croixDe(filiere)]?.bourreau ?? "";
 
 export const rubanBourreau = ({ filiere, pointe, pieces }: Bourreau): RubanPendu => ({
     couleur: FILIERES[filiere].couleurs[0],
