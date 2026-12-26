@@ -240,24 +240,6 @@ export const FILIERES: Record<string, Filiere> = Object.fromEntries(
     Object.entries(DESCRIPTIONS).map(([cle, filiere]) => [cle, { ...filiere, ...cursusDe(cle, !!filiere.sante) }]),
 );
 
-/** Satins de l'interfilière, par ordre alphabétique. L'assistante sociale en est, malgré son velours. */
-const interfiliere = Object.keys(FILIERES)
-    .filter((cle) => cle === "social" || (FILIERES[cle].matiere === "satin" && !["sciences", "droit"].includes(cle)))
-    .sort((a, b) => FILIERES[a].nom.localeCompare(FILIERES[b].nom, "fr"));
-
-/** Filières du formulaire, rangées par matière puis par groupe. */
-export const GROUPES_FILIERES: Record<string, string[]> = {
-    "Satin : Sciences": ["sciences"],
-    "Satin : Droit": ["droit"],
-    "Satin : Interfilière": interfiliere,
-    "Velours : Inter-Velours": [
-        ...["sageFemme", "infirmier", "paramedical", "osteopathie", "preparateur"],
-        ...["thanatologieConcours", "veterinaire", "prepaSante"],
-    ],
-    "Velours : Pharmacie": ["pharmacie"],
-    "Velours : Médecine": ["medecine", "dentaire", "kine"],
-};
-
 /** Filières auxquelles un DU ou un MEEF 2nd degré peut être rattaché. */
 export const RATTACHEMENTS = Object.keys(FILIERES).filter(
     (cle) => !FILIERES[cle].rattache && !FILIERES[cle].regiment && !/^(prepa|khagne|taupe|meef|bts)/.test(cle),

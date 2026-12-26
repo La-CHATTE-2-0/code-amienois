@@ -1,4 +1,5 @@
-import { FILIERES, GROUPES_FILIERES } from "../../../core/filieres";
+import { CROIX } from "../../../core/croixFaluche";
+import { FILIERES } from "../../../core/filieres";
 
 /** Ligne d'une liste déroulante. */
 export type Choix = { title: string; value: string };
@@ -15,11 +16,11 @@ export const choixNommes = (liste: Record<string, { nom: string }>, vide?: strin
 
 /** Filières rangées par groupe, avec un titre. */
 export const choixFilieres = (gardees = Object.keys(FILIERES)) =>
-    Object.entries(GROUPES_FILIERES).flatMap(([title, cles]) => {
-        const lignes = cles
+    Object.values(CROIX).flatMap(({ groupe, filieres }) => {
+        const lignes = filieres
             .filter((cle) => gardees.includes(cle))
             .map((value) => ({ title: FILIERES[value].nom, value }));
-        return lignes.length ? [{ type: "subheader", title }, ...lignes] : [];
+        return lignes.length ? [{ type: "subheader", title: groupe }, ...lignes] : [];
     });
 
 const sansAccent = (texte: string) =>

@@ -40,13 +40,13 @@ const associations = (rang: number) =>
 const croixProposees = computed(() => {
     const sienne = CROIX[croixDe(reponses.value.filiere)];
     return [
-        ...choixNommes(CROIX, sienne ? `Ta filière : ${sienne.nom}` : "À choisir"),
+        ...choixNommes(CROIX, sienne ? `Ton groupe : ${sienne.nom}` : "À choisir"),
         { title: "Ta ville d'étude", value: "ville" },
     ];
 });
 const bourreaux = computed(() => {
     const sien = BOURREAUX[bourreauDe(reponses.value.filiere)];
-    return choixNommes(BOURREAUX, sien ? `Ta filière : ${sien.nom}` : "À choisir");
+    return choixNommes(BOURREAUX, sien ? `Ton groupe : ${sien.nom}` : "À choisir");
 });
 
 function cocherInsigne(cle: string, coche: boolean) {

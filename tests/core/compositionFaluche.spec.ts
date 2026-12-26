@@ -3,7 +3,7 @@ import { ASSOS, ASSOS_MAX, BROCHES, ELUS } from "../../src/core/associationsFalu
 import { composer } from "../../src/core/compositionFaluche";
 import { COULEURS } from "../../src/core/couleursFaluche";
 import { BOURREAUX, bourreauDe, CROIX, croixDe, ORDRES } from "../../src/core/croixFaluche";
-import { FILIERES, GROUPES_FILIERES } from "../../src/core/filieres";
+import { FILIERES } from "../../src/core/filieres";
 import { INSIGNES } from "../../src/core/insignesVelours";
 import {
     type AssociationChoisie,
@@ -128,11 +128,11 @@ describe("composition de la faluche", () => {
 });
 
 describe("choix de la filière", () => {
-    it("chaque filière est rangée une fois, les sciences d'abord", () => {
-        const rangees = Object.values(GROUPES_FILIERES);
-        expect(rangees.flat().sort()).toEqual(Object.keys(FILIERES).sort());
-        expect(rangees.map(([premiere]) => premiere)).toEqual([
-            ...["sciences", "droit", "aes", "sageFemme", "pharmacie", "medecine"],
+    it("chaque filière est dans un seul groupe, les sciences d'abord", () => {
+        const groupes = Object.values(CROIX).map(({ filieres }) => filieres);
+        expect(groupes.flat().sort()).toEqual(Object.keys(FILIERES).sort());
+        expect(groupes.map(([premiere]) => premiere)).toEqual([
+            ...["sciences", "droit", "sageFemme", "pharmacie", "medecine"],
         ]);
     });
 });
@@ -173,7 +173,7 @@ describe("textes de la lecture", () => {
     });
 
     it("le bourreau Inter-Velours est nommé comme sa croix", () => {
-        const [texte] = lues({ filiere: "kine", role: "bourreau" }).filter((x) => x.startsWith("Ruban de bourreau"));
+        const [texte] = lues({ filiere: "infirmier", role: "bourreau" }).filter((x) => x.startsWith("Ruban de bourreau"));
         expect(texte).toBe("Ruban de bourreau : bourreau Inter-Velours (sage-femme), en activité");
     });
 });
@@ -296,19 +296,18 @@ describe("velours", () => {
 });
 
 describe("croix, bourreau et évêque", () => {
-    it("seules les filières de l'historique ont une croix d'office", () => {
+    it("chacun porte la croix et le ruban de bourreau de la filière qui baptise son groupe", () => {
         for (const filiere of Object.keys(FILIERES)) {
-            const { croix, lignes } = vierge({ filiere, role: "gm" });
-            expect(!!croix, filiere).toBe(!!croixDe(filiere));
-            if (!croix)
-                expect(
-                    lignes.some(({ zone, aConfirmer }) => zone === "croix" && aConfirmer),
-                    filiere,
-                ).toBe(true);
+            const { croix, pendus } = vierge({ filiere, role: "gm" });
+            expect(croix?.couleurs, filiere).toEqual(FILIERES[CROIX[croixDe(filiere)].ruban].couleurs);
+            expect(croix?.insignes.length, filiere).toBeGreaterThan(0);
+            expect(pendus).toEqual([]);
+            expect(vierge({ filiere, role: "bourreau" }).pendus, filiere).toHaveLength(1);
         }
-        for (const { ruban, filieres } of Object.values(CROIX)) {
-            for (const filiere of [ruban, ...filieres]) expect(FILIERES[filiere]).toBeDefined();
-        }
+        expect(["iae", "social", "thanatologie", "kine", "dentaire", "preparateur"].map(croixDe)).toEqual([
+            ...["droit", "droit", "droit", "medecine", "medecine", "interVelours"],
+        ]);
+        expect(vierge({ role: "gm" }).lignes.some(({ zone, aConfirmer }) => zone === "croix" && aConfirmer)).toBe(true);
     });
 
     it("émail blanc pour un Grand Maître seulement, blason sur une croix de ville", () => {
@@ -337,11 +336,8 @@ describe("croix, bourreau et évêque", () => {
     });
 
     it("chaque ruban de bourreau garde ses insignes dans sa largeur", () => {
-        expect(["pharmacie", "kine", "iut", "dentaire"].map(bourreauDe)).toEqual([
-            "pharmacie",
-            "sageFemme",
-            "interFilieres",
-            "",
+        expect(["pharmacie", "infirmier", "iut", "dentaire"].map(bourreauDe)).toEqual([
+            ...["pharmacie", "sageFemme", "interFilieres", "medecine"],
         ]);
         for (const [bourreau, { nom }] of Object.entries(BOURREAUX)) {
             const [ruban] = vierge({ role: "bourreau", bourreau }).pendus;
