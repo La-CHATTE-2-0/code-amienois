@@ -1,10 +1,29 @@
-import { Group, MathUtils, type Mesh, type Object3D } from "three";
+import { Group, MathUtils, type Matrix4, type Mesh, type Object3D } from "three";
 import type { Ecussons } from "../workshop/ecussons";
 import type { Fabrique, Objet } from "../workshop/fabrique";
 import { PAS } from "../surface/boutLibre";
 import type { Coiffe } from "../surface/coiffe";
 import { type Point, type Poses, RAYON_PATRON } from "../surface/patron";
 import type { TourDeTete } from "../surface/tourDeTete";
+
+/** Point d'où quelque chose pend librement, et peut se balancer. */
+export interface Accroche {
+    /** x le long du bandeau, y vers le haut, z vers l'extérieur, dans le repère où l'objet est posé. */
+    cadre: Matrix4;
+    /** Longueur qui se balance, en mètres : la plus longue est la plus lente. */
+    longueur: number;
+    /** Tourne d'un bloc au lieu de se courber. */
+    raide?: boolean;
+}
+
+export interface Pendant extends Accroche {
+    objets: Object3D[];
+    /** Ruban cousu sur le velours : seul son bout pend, à partir de ce point. Le cadre est dans ce support. */
+    bout?: { debut: number; support: Object3D };
+}
+
+/** Longueur commune à ce qui pend à l'arrière : tout s'y balance ensemble, sans se croiser. */
+export const LONGUEUR_ARRIERE = 0.15;
 
 /** Ce qui porte une même clé de la lecture : ruban, insigne ou groupe d'insignes. */
 export interface PieceMontee {
@@ -14,6 +33,7 @@ export interface PieceMontee {
     souples: Mesh[];
     /** Insignes posés sur le velours : ils se déplacent avec lui. */
     rigides: { objet: Object3D; poses: Poses }[];
+    pendants: Pendant[];
     /** Angle autour de la tête, pour tourner la faluche vers la pièce. */
     phi?: number;
 }
@@ -43,7 +63,8 @@ export class Etabli {
     /** Pièce de cette clé, créée à la première demande. */
     piece(cle: string): PieceMontee {
         let piece = this.pieces.get(cle);
-        if (!piece) this.pieces.set(cle, (piece = { cle, groupe: new Group(), souples: [], rigides: [] }));
+        if (!piece)
+            this.pieces.set(cle, (piece = { cle, groupe: new Group(), souples: [], rigides: [], pendants: [] }));
         return piece;
     }
 
@@ -60,6 +81,11 @@ export class Etabli {
         const piece = this.piece(cle);
         piece.groupe.add(support);
         piece.rigides.push({ objet: support, poses });
+    }
+
+    /** Laisse ces objets, déjà ajoutés, se balancer sous ce point. */
+    suspendre(cle: string, accroche: Accroche, ...objets: Object3D[]) {
+        this.piece(cle).pendants.push({ ...accroche, objets });
     }
 
     /** Place d'un point du patron pour y poser un insigne, haut vers cette direction (degrés, 90 = avant). */

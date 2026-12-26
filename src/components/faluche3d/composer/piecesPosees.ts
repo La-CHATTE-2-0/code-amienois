@@ -2,6 +2,7 @@ import { type Group, Quaternion, Vector3 } from "three";
 import type { Article } from "../../../core/boutiques";
 import type { PieceMontee } from "../assembly/etabli";
 import { maillesDe } from "../rendering/mailles";
+import { Balanciers } from "./balanciers";
 
 /** Durée de la pose d'une pièce, en secondes. */
 const DUREE_POSE = 0.45;
@@ -23,11 +24,14 @@ function jeter({ groupe }: PieceMontee) {
 /** Pièces montrées sur la faluche. Les nouvelles se posent l'une après l'autre. */
 export class PiecesPosees {
     private pieces = new Map<string, PieceAnimee>();
+    private readonly balanciers: Balanciers;
 
     constructor(
         private readonly faluche: Group,
         private readonly mouvementReduit: boolean,
-    ) {}
+    ) {
+        this.balanciers = new Balanciers(mouvementReduit);
+    }
 
     lire(cle: string): PieceMontee | undefined {
         return this.pieces.get(cle);
@@ -45,12 +49,16 @@ export class PiecesPosees {
             this.faluche.add(piece.groupe);
             this.pieces.set(cle, { ...piece, pose, retard: 0.12 + Math.min(rang, 14) * 0.11 });
         }
+        this.balanciers.remplacer(this.pieces.values());
         return nouvelles;
     }
 
-    /** Fait avancer la pose des pièces. Rend vrai tant que l'une d'elles bouge. */
-    animer(dt: number): boolean {
-        let bouge = false;
+    /**
+     * Fait avancer la pose des pièces, et balance ce qui pend. Rend vrai tant que l'une d'elles bouge.
+     * angle : celui de la caméra autour de la faluche, en radians.
+     */
+    animer(dt: number, angle: number): boolean {
+        let bouge = this.balanciers.animer(dt, angle);
         for (const piece of this.pieces.values()) {
             if (piece.pose >= 1) continue;
             if (piece.retard > 0) piece.retard -= dt;
@@ -62,10 +70,14 @@ export class PiecesPosees {
         return bouge;
     }
 
-    /** Pose d'un coup les pièces qui attendent : l'attente d'abord, le mouvement ensuite. */
+    /** Pose d'un coup les pièces qui attendent, et arrête ce qui se balance. */
     finir() {
-        this.animer(60);
-        this.animer(60);
+        for (const piece of this.pieces.values()) {
+            piece.pose = 1;
+            piece.groupe.visible = true;
+            piece.groupe.scale.setScalar(1);
+        }
+        this.balanciers.arreter();
     }
 
     /** Ce qui est cousu ou posé sur le velours bouge avec lui : 0 = droit, 1 = tombé sur l'oreille gauche. */

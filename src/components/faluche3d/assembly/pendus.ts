@@ -1,8 +1,9 @@
-import { Group, type Material, MathUtils, PlaneGeometry } from "three";
+import { Group, type Material, MathUtils, Matrix4, type Object3D, PlaneGeometry } from "three";
 import { articleEcusson, articleInsigne } from "../../../core/boutiques";
 import type { Composition, CroixPortee, RubanPorte } from "../../../core/compositionFaluche";
 import { coutureCroix, rubanCroix, rubanPendant } from "../workshop/formes";
-import { HAUT } from "../surface/tourDeTete";
+import { BAS, HAUT } from "../surface/tourDeTete";
+import { ATTACHE_CROIX } from "../workshop/bibliotheque";
 import type { Etabli } from "./etabli";
 
 const LARGEUR_CROIX = 0.025;
@@ -57,7 +58,12 @@ function pendreCroix(
         pan.add(points);
     }
     const article = articleInsigne(email ? "Croix_GM" : "Croix_GC");
-    pan.add(fabrique.insigne("Epingle", "argent", 1, article), fabrique.insigne("Croix", "or", 1, article, !email));
+    const croix = fabrique.insigne("Croix", "or", 1, article, !email);
+    const barre = fabrique.insigne("Croix_barre", "or", 1, article, !email);
+    pan.add(fabrique.insigne("Epingle", "argent", 1, article), barre, croix);
+    // Le ruban est cousu : seule la croix se balance, sous la barre passée dans sa boucle
+    const cadre = new Matrix4().makeTranslation(0, ATTACHE_CROIX, 0);
+    etabli.suspendre(cle, { cadre, longueur: 0.05, raide: true }, croix);
     const hauteur = insignes.length > 1 ? 0.021 : 0.026;
     const objets = insignes.map((piece) => fabrique.tenir(piece, hauteur, 0.0225));
     for (const objet of fabrique.empiler(objets, 0.003, { milieu: -0.046 }, 0.0019)) pan.add(objet);
@@ -86,18 +92,19 @@ function pendreRuban(
     const { fabrique } = etabli;
     const bande = (haut: number, bas: number, dessus: number, creux: number) =>
         fabrique.ruban(rubanPendant(-DEMI_PENDU, DEMI_PENDU, haut, bas, dessus, creux), couleur, matiere, "large");
-    const pan = new Group().add(
-        bande(0.001, -longueur / 1000, 0, pointe / 1000),
-        bande(0.0016, -0.0062, 0.0006, 0),
-        fabrique.insigne("Epingle", "argent"),
-    );
+    const libres: Object3D[] = [bande(0.001, -longueur / 1000, 0, pointe / 1000)];
+    const pan = new Group().add(bande(0.0016, -0.0062, 0.0006, 0), fabrique.insigne("Epingle", "argent"));
     for (const { piece, metal, x, y, h, tour } of pieces) {
         const { objet } = fabrique.enHauteur(piece, h / 1000, metal);
         objet.rotation.z = MathUtils.degToRad(tour);
         // Bouteilles croisées : l'une passe sur l'autre
         objet.position.set(x / 1000, -y / 1000, piece === "Champagne" && tour ? 0.0031 : 0.0019);
-        pan.add(objet);
+        libres.push(objet);
     }
+    pan.add(...libres);
+    const bord = HAUT - BAS;
+    const cadre = new Matrix4().makeTranslation(0, -bord, 0);
+    etabli.suspendre(cle, { cadre, longueur: longueur / 1000 - bord }, ...libres);
     suspendreAuTour(etabli, attaches, cle, pan, 17, 0.0014);
 }
 
