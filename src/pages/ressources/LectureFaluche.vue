@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from "vue";
-import Faluche3D from "../../components/faluche3d/Faluche3D.vue";
+import Faluche3D from "../../components/faluche3d/reading/Faluche3D.vue";
 import { etapes } from "../../core/lectureFaluche";
 
 const active = ref(0);

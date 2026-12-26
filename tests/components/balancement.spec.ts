@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Group, Mesh, MeshStandardMaterial } from "three";
-import { Balancement } from "../../src/components/faluche3d/balancement";
+import { Balancement } from "../../src/components/faluche3d/reading/balancement";
 
 describe("balancement des rubans", () => {
     it("bouge quand la faluche tourne, puis revient au repos", () => {

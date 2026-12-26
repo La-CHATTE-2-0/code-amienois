@@ -12,13 +12,14 @@ import {
 } from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, expect, it } from "vitest";
-import { Bibliotheque } from "../../src/components/faluche3d/bibliotheque";
-import type { Coiffe } from "../../src/components/faluche3d/coiffe";
-import type { Ecussons } from "../../src/components/faluche3d/ecussons";
-import { Fabrique } from "../../src/components/faluche3d/fabrique";
-import type { Matieres } from "../../src/components/faluche3d/matieres";
-import { monter, piecesDe } from "../../src/components/faluche3d/montage";
-import { TourDeTete } from "../../src/components/faluche3d/tourDeTete";
+import { Bibliotheque } from "../../src/components/faluche3d/workshop/bibliotheque";
+import type { Coiffe } from "../../src/components/faluche3d/surface/coiffe";
+import type { Ecussons } from "../../src/components/faluche3d/workshop/ecussons";
+import { Fabrique } from "../../src/components/faluche3d/workshop/fabrique";
+import type { Matieres } from "../../src/components/faluche3d/workshop/matieres";
+import { monter } from "../../src/components/faluche3d/assembly/montage";
+import { piecesDe } from "../../src/components/faluche3d/assembly/requis";
+import { TourDeTete } from "../../src/components/faluche3d/surface/tourDeTete";
 import { composer } from "../../src/core/compositionFaluche";
 import { type Reponses, reponsesVierges } from "../../src/core/reponsesFaluche";
 
