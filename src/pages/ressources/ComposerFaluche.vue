@@ -121,8 +121,7 @@ const pieceTouchee = computed({
 
     .composer__scene {
         z-index: 2;
-        height: 46vh;
-        height: 46svh;
+        height: auto;
         margin-inline: -16px;
         background: rgb(var(--v-theme-background));
         border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
