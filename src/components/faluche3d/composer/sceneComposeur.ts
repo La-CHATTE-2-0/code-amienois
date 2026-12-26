@@ -98,8 +98,10 @@ export async function creerScene(
         return mouvements.includes(true);
     }, 0.05);
     const pilote: Pilote = new Pilote(camera, canvas, mouvementReduit, boucle.reveiller);
+    /** Sur ordinateur, le canvas continue sous les boutons, qui suivent son parent. */
+    const hauteurDegagee = () => canvas.parentElement?.clientHeight || canvas.clientHeight;
     /** Sur une image basse, celle du téléphone, on se passe du pied. */
-    const vueEnsemble = () => (canvas.clientHeight < 300 ? VUE_BASSE : VUES.ensemble);
+    const vueEnsemble = () => (hauteurDegagee() < 300 ? VUE_BASSE : VUES.ensemble);
 
     const arreterTouches = ecouterTouches(canvas, camera, [mannequin.faluche, mannequin.base], {
         appuyer: () => pilote.interrompre(),
@@ -108,7 +110,7 @@ export async function creerScene(
     studio.surveillerContexte(boucle.reveiller);
 
     function redimensionner() {
-        if (studio.redimensionner()) boucle.reveiller();
+        if (studio.redimensionner(hauteurDegagee())) boucle.reveiller();
     }
     redimensionner();
     pilote.placer(orbiteDe(vueEnsemble(), camera));

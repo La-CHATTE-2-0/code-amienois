@@ -57,18 +57,20 @@ export class Studio {
         this.rendu.render(this.scene, this.camera);
     }
 
-    /** Prend la taille affichée du canvas. Rend faux s'il est caché. */
-    redimensionner(): boolean {
+    /**
+     * Prend la taille affichée du canvas. Rend faux s'il est caché.
+     * degagee : hauteur que rien ne recouvre, à partir du haut. Les vues y sont cadrées, l'image continue dessous.
+     */
+    redimensionner(degagee = this.canvas.clientHeight): boolean {
         const { clientWidth, clientHeight } = this.canvas;
-        if (!clientWidth || !clientHeight) return false;
-        this.dimensionner(clientWidth, clientHeight);
+        if (!clientWidth || !clientHeight || !degagee) return false;
+        this.dimensionner(clientWidth, clientHeight, degagee);
         return true;
     }
 
-    private dimensionner(largeur: number, hauteur: number) {
+    private dimensionner(largeur: number, hauteur: number, degagee = hauteur) {
         this.rendu.setSize(largeur, hauteur, false);
-        this.camera.aspect = largeur / hauteur;
-        this.camera.updateProjectionMatrix();
+        this.camera.setViewOffset(largeur, degagee, 0, 0, largeur, hauteur);
     }
 
     /** Copie d'une image à cette taille. L'appelant remet ensuite la caméra en place et redessine. */

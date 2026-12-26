@@ -1,4 +1,4 @@
-import type { PerspectiveCamera } from "three";
+import { MathUtils, type PerspectiveCamera } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { lireOrbite, type Orbite, orbiteDe, orbiteEntre, placerCamera, type Vue } from "./vues";
 
@@ -23,6 +23,7 @@ export class Pilote {
             dampingFactor: 0.09,
             minDistance: 0.16,
             maxDistance: 1.1,
+            zoomToCursor: true,
             minPolarAngle: 0.03,
             maxPolarAngle: Math.PI * 0.62,
             rotateSpeed: 0.8,
@@ -67,7 +68,17 @@ export class Pilote {
     /** Rend vrai tant que la caméra bouge. */
     animer(dt: number): boolean {
         const { trajet } = this;
-        if (!trajet) return this.controles.update();
+        if (!trajet) {
+            // On zoome vers la souris ou les doigts. En reculant, la faluche revient vers le milieu
+            this.controles.maxTargetRadius = MathUtils.mapLinear(
+                MathUtils.clamp(this.controles.getDistance(), 0.4, 0.6),
+                0.4,
+                0.6,
+                0.17,
+                0.08,
+            );
+            return this.controles.update();
+        }
         trajet.avance = Math.min(1, trajet.avance + dt / DUREE_TRAJET);
         this.placer(orbiteEntre(trajet.de, trajet.a, trajet.avance));
         if (trajet.avance >= 1) this.trajet = null;

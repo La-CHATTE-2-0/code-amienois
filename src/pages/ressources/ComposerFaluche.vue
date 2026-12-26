@@ -114,20 +114,28 @@ const pieceTouchee = computed({
 .composer {
     display: grid;
     grid-template: auto 1fr / minmax(0, 1fr) min(40%, 680px);
-    column-gap: 32px;
 }
 
 .composer__fichier {
     grid-column: 2;
 }
 
-/* Avec la marge du haut de la page, la faluche et ses boutons tiennent à l'écran sans défiler */
+/* Du bandeau au bas de l'écran, et du menu au formulaire : la faluche n'est pas coupée quand on zoome */
 .composer__scene {
     grid-area: 1 / 1 / span 2;
     position: sticky;
     top: var(--v-layout-top, 64px);
-    height: calc(100vh - var(--v-layout-top, 64px) - 16px);
-    height: calc(100dvh - var(--v-layout-top, 64px) - 16px);
+    height: calc(100vh - var(--v-layout-top, 64px));
+    height: calc(100dvh - var(--v-layout-top, 64px));
+    margin-top: -16px;
+}
+
+@media (min-width: 960px) {
+    .page-composer {
+        padding-left: 0;
+        /* Sur un très grand écran, le formulaire reste près de la faluche */
+        padding-right: max(16px, (100% - 2000px) / 2);
+    }
 }
 
 .composer__textes {
@@ -161,6 +169,7 @@ const pieceTouchee = computed({
     .composer__scene {
         z-index: 2;
         height: auto;
+        margin-top: 0;
         margin-inline: -16px;
         background: rgb(var(--v-theme-background));
         border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
