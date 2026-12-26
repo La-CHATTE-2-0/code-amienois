@@ -24,16 +24,13 @@ const parfaitPossible = computed(() => peutEtreParfait(reponses.value));
 const filieres = choixFilieres();
 const bacs = choixNommes(BACS);
 const roles = choix(ROLES_ASSO);
-// La Picardie en premier
+/** Premières villes des listes ; ensuite la Picardie, puis les autres. */
+const EN_TETE = ["Amiens", "Saint-Quentin", "Beauvais", "Abbeville", "Compiègne"];
+const rangVille = (nom: string) =>
+    EN_TETE.includes(nom) ? EN_TETE.indexOf(nom) : EN_TETE.length + Number(VILLES[nom].province !== "Picardie");
 const villes = Object.entries(VILLES)
     .map(([title, { province }]) => ({ title, value: title, props: { subtitle: province } }))
-    .sort(
-        (a, b) =>
-            Number(b.props.subtitle === "Picardie") - Number(a.props.subtitle === "Picardie") ||
-            a.title.localeCompare(b.title, "fr"),
-    );
-// Amiens en tête, comme le code
-const villesEtude = [...villes].sort((a, b) => Number(b.title === "Amiens") - Number(a.title === "Amiens"));
+    .sort((a, b) => rangVille(a.title) - rangVille(b.title) || a.title.localeCompare(b.title, "fr"));
 /** Chaque association ne se choisit qu'une fois. */
 const associations = (rang: number) =>
     Object.entries(ASSOS)
@@ -176,7 +173,7 @@ const defauts = {
                             />
                             <v-autocomplete
                                 :model-value="reponses.villeEtude || null"
-                                :items="villesEtude"
+                                :items="villes"
                                 label="Ville d'étude"
                                 clearable
                                 @update:model-value="(ville) => (reponses.villeEtude = ville ?? '')"
@@ -190,7 +187,7 @@ const defauts = {
                             >
                                 <v-autocomplete
                                     :model-value="ville.nom || null"
-                                    :items="villesEtude"
+                                    :items="villes"
                                     label="Autre ville d'étude"
                                     class="formulaire__large"
                                     @update:model-value="(nom) => (ville.nom = nom ?? '')"

@@ -132,7 +132,7 @@ describe("choix de la filière", () => {
         const rangees = Object.values(GROUPES_FILIERES);
         expect(rangees.flat().sort()).toEqual(Object.keys(FILIERES).sort());
         expect(rangees.map(([premiere]) => premiere)).toEqual([
-            ...["sciences", "aes", "sageFemme", "pharmacie", "medecine"],
+            ...["sciences", "droit", "aes", "sageFemme", "pharmacie", "medecine"],
         ]);
     });
 });

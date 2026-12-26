@@ -242,12 +242,13 @@ export const FILIERES: Record<string, Filiere> = Object.fromEntries(
 
 /** Satins de l'interfilière, par ordre alphabétique. L'assistante sociale en est, malgré son velours. */
 const interfiliere = Object.keys(FILIERES)
-    .filter((cle) => cle === "social" || (FILIERES[cle].matiere === "satin" && cle !== "sciences"))
+    .filter((cle) => cle === "social" || (FILIERES[cle].matiere === "satin" && !["sciences", "droit"].includes(cle)))
     .sort((a, b) => FILIERES[a].nom.localeCompare(FILIERES[b].nom, "fr"));
 
 /** Filières du formulaire, rangées par matière puis par groupe. */
 export const GROUPES_FILIERES: Record<string, string[]> = {
     "Satin : Sciences": ["sciences"],
+    "Satin : Droit": ["droit"],
     "Satin : Interfilière": interfiliere,
     "Velours : Inter-Velours": [
         ...["sageFemme", "infirmier", "paramedical", "osteopathie", "preparateur"],
