@@ -150,6 +150,9 @@ const avis = computed(() => {
             />
         </div>
         <OuTrouver v-if="articles.length" class="composee__ou" :articles="articles" @fermer="articles = []" />
+        <p v-if="etat === 'pret'" class="composee__aide" :class="{ 'est-lue': avis || choisie }">
+            Touche une pièce pour savoir où la trouver.
+        </p>
         <div v-if="etat === 'pret'" class="composee__vues" role="group" aria-label="Point de vue">
             <v-btn
                 v-for="(nom, vue) in VUES"
@@ -223,6 +226,14 @@ const avis = computed(() => {
     pointer-events: none;
 }
 
+.composee__aide {
+    margin: 0;
+    font-size: 0.8125rem;
+    text-align: center;
+    color: rgba(var(--v-theme-on-background), var(--v-medium-emphasis-opacity));
+    pointer-events: none;
+}
+
 .composee__ou {
     position: absolute;
     top: 8px;
@@ -260,6 +271,17 @@ const avis = computed(() => {
     .composee.est-grande {
         height: 66vh;
         height: 66svh;
+    }
+
+    /* À la place des avis, pour ne rien prendre à la faluche */
+    .composee__aide {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+    }
+
+    .composee__aide.est-lue {
+        display: none;
     }
 
     .composee__court {

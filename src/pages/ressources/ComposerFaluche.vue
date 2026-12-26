@@ -47,18 +47,13 @@ const pieceTouchee = computed({
     <!-- Le conteneur reste à la racine : la transition entre les pages a besoin d'un seul élément -->
     <v-container class="page-composer">
         <v-defaults-provider :defaults="defauts">
-            <p class="text-medium-emphasis">
-                Réponds au formulaire : ta faluche se monte en 3D selon le code amiénois, avec le sens de chaque ruban
-                et de chaque insigne. Touche une pièce pour savoir où la trouver.
-            </p>
-            <FichierFaluche
-                class="my-3"
-                :reponses="reponses"
-                :photographier="(largeur, hauteur) => faluche?.photographier(largeur, hauteur)"
-                @ouvrir="(lues) => remplacer(lues, reponses)"
-            />
-
             <div class="composer">
+                <FichierFaluche
+                    class="composer__fichier"
+                    :reponses="reponses"
+                    :photographier="(largeur, hauteur) => faluche?.photographier(largeur, hauteur)"
+                    @ouvrir="(lues) => remplacer(lues, reponses)"
+                />
                 <div class="composer__scene d-print-none">
                     <FalucheComposee3D ref="faluche" v-model:choisie="pieceTouchee" :composition="composition" />
                 </div>
@@ -118,15 +113,21 @@ const pieceTouchee = computed({
 
 .composer {
     display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    gap: 32px;
+    grid-template: auto 1fr / minmax(0, 1fr) min(40%, 680px);
+    column-gap: 32px;
 }
 
+.composer__fichier {
+    grid-column: 2;
+}
+
+/* Avec la marge du haut de la page, la faluche et ses boutons tiennent à l'écran sans défiler */
 .composer__scene {
+    grid-area: 1 / 1 / span 2;
     position: sticky;
     top: var(--v-layout-top, 64px);
-    height: calc(100vh - var(--v-layout-top, 64px));
-    height: calc(100dvh - var(--v-layout-top, 64px));
+    height: calc(100vh - var(--v-layout-top, 64px) - 16px);
+    height: calc(100dvh - var(--v-layout-top, 64px) - 16px);
 }
 
 .composer__textes {
@@ -151,6 +152,10 @@ const pieceTouchee = computed({
 @media (max-width: 959px) {
     .composer {
         display: block;
+    }
+
+    .composer__fichier {
+        margin-bottom: 12px;
     }
 
     .composer__scene {

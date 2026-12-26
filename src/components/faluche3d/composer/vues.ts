@@ -14,7 +14,8 @@ export interface Vue {
 const ENTIERE = 0.33;
 
 export const VUES = {
-    ensemble: { angle: 42, elevation: 20, distance: 0.74, cible: [0, 0, -0.045], largeur: ENTIERE },
+    /** Avec tout le pied. */
+    ensemble: { angle: 42, elevation: 20, distance: 0.84, cible: [0, 0, -0.068], largeur: ENTIERE },
     avant: { angle: 90, elevation: 8, distance: 0.5, cible: [0, 0, 0.02], largeur: ENTIERE },
     droite: { angle: 14, elevation: 16, distance: 0.5, cible: [0, 0, 0.02], largeur: ENTIERE },
     arriere: { angle: 270, elevation: 34, distance: 0.55, cible: [0, 0, 0.03], largeur: ENTIERE },
@@ -26,7 +27,7 @@ export const VUES = {
 export const VUE_BASSE: Vue = { ...VUES.ensemble, distance: 0.52, cible: [0, 0, 0.01] };
 
 /** Avec tout le pied, pour les images à partager. */
-export const VUE_PHOTO: Vue = { ...VUES.ensemble, cible: [0, 0, -0.062], largeur: 0.345 };
+export const VUE_PHOTO: Vue = { ...VUES.ensemble, distance: 0.74, cible: [0, 0, -0.062], largeur: 0.345 };
 
 export type NomVue = keyof typeof VUES;
 
