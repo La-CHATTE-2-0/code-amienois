@@ -72,14 +72,37 @@ const RAYON_BOUCLE = ANNEAU.rayon + DEMI_EPAISSEUR + 0.00008;
 const devantCroix = (x: number, y: number) =>
     MathUtils.lerp(ANNEAU.z + RAYON_BOUCLE, onduler(x, y), MathUtils.smoothstep(y, ANNEAU.y, ANNEAU.y + 0.011));
 
-/** Ruban de croix : il descend devant, passe dans l'anneau, remonte derrière et y est cousu. */
+/** Le long d'un ruban : hauteur et profondeur pour une abscisse. */
+type Etape = (x: number) => [y: number, z: number];
+
+/** Branche basse de l'épingle, un peu en biais, mesurée sur son modèle. */
+export const BRANCHE = { y: 0.0016, pente: 0.03, z: 0.0012, rayon: 0.0004 };
+const RAYON_PLI = BRANCHE.rayon + DEMI_EPAISSEUR + 0.00005;
+const branche = (x: number) => BRANCHE.y + BRANCHE.pente * x;
+
+/** Le ruban remonte derrière la branche de l'épingle et passe par-dessus. Il continue devant. */
+const PLI_EPINGLE: Etape[] = [
+    ...Array.from({ length: 8 }, (_, i) => (x: number): [number, number] => [
+        MathUtils.lerp(-0.006, branche(x), i / 8),
+        BRANCHE.z - RAYON_PLI,
+    ]),
+    ...Array.from({ length: 11 }, (_, i) => (x: number): [number, number] => {
+        const a = (i / 10) * Math.PI;
+        return [branche(x) + RAYON_PLI * Math.sin(a), BRANCHE.z - RAYON_PLI * Math.cos(a)];
+    }),
+];
+/** Devant, le ruban quitte la branche et rejoint cette profondeur. */
+const sousEpingle = (x: number, y: number, z: number) =>
+    MathUtils.lerp(z, BRANCHE.z + RAYON_PLI, MathUtils.smoothstep(y, -0.012, branche(x)));
+
+/** Ruban de croix : tenu par l'épingle, il descend devant, passe dans l'anneau, remonte derrière et y est cousu. */
 export function rubanCroix(gauche: number, droite: number): BufferGeometry {
     const retour = 0.0135;
-    /** Le long du ruban : hauteur et profondeur pour une abscisse. */
-    const etapes: ((x: number) => [y: number, z: number])[] = [
+    return epaissir(gauche, droite, [
+        ...PLI_EPINGLE,
         ...Array.from({ length: 45 }, (_, i) => (x: number): [number, number] => {
-            const y = MathUtils.lerp(0.001, ANNEAU.y, i / 44);
-            return [y, devantCroix(x, y)];
+            const y = MathUtils.lerp(branche(x), ANNEAU.y, (i + 1) / 45);
+            return [y, sousEpingle(x, y, devantCroix(x, y))];
         }),
         ...Array.from({ length: 11 }, (_, i) => (): [number, number] => {
             const a = ((i + 1) / 12) * Math.PI;
@@ -90,7 +113,23 @@ export function rubanCroix(gauche: number, droite: number): BufferGeometry {
             const k = MathUtils.smoothstep(y, ANNEAU.y, COUTURE);
             return [y, MathUtils.lerp(ANNEAU.z - RAYON_BOUCLE, devantCroix(x, y) - 2.6 * DEMI_EPAISSEUR, k)];
         }),
-    ];
+    ]);
+}
+
+/** Ruban large de bourreau ou d'évêque : tenu par l'épingle, coupé en pointe. */
+export function rubanLarge(demi: number, bas: number, pointe: number): BufferGeometry {
+    const lignes = Math.round(-bas * 500);
+    return epaissir(-demi, demi, [
+        ...PLI_EPINGLE,
+        ...Array.from({ length: lignes }, (_, i) => (x: number): [number, number] => {
+            const y = MathUtils.lerp(branche(x), bas + (pointe * Math.abs(x)) / demi, (i + 1) / lignes);
+            return [y, sousEpingle(x, y, onduler(x, y))];
+        }),
+    ]);
+}
+
+/** Ruban de cette largeur qui suit ces étapes, avec son épaisseur. */
+function epaissir(gauche: number, droite: number, etapes: Etape[]): BufferGeometry {
     // Section fermée : le dessus dans un sens, le dessous dans l'autre
     const pas = 6;
     const section = [1, -1].flatMap((cote) =>

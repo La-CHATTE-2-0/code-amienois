@@ -50,12 +50,12 @@ export class MontageCirculaire {
         // Les insignes passent par-dessus les rubans minces
         const complets = liseres.filter((x) => !x.entre).length;
         const sureleve = complets ? 0.0004 + complets * 0.0005 : 0;
+        this.poserSections();
+        this.poserLiseres();
         for (const groupe of this.placement.groupes) this.poserGroupe(groupe, this.surTour(groupe), sureleve);
         for (const groupe of this.placement.bout?.groupes ?? []) {
             this.poserGroupe(groupe, this.surBout(groupe), sureleve);
         }
-        this.poserSections();
-        this.poserLiseres();
         return this.phis;
     }
 

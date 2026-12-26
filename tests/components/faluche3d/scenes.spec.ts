@@ -1,5 +1,6 @@
-import { type Mesh, type Object3D, Vector3 } from "three";
+import { type BoxGeometry, Group, Matrix4, Mesh, type Object3D, PlaneGeometry, Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Balanciers } from "../../../src/components/faluche3d/composer/balanciers";
 import { creerScene as creerComposeur } from "../../../src/components/faluche3d/composer/sceneComposeur";
 import { creerScene as creerLecture } from "../../../src/components/faluche3d/reading/sceneLecture";
 import { Matieres } from "../../../src/components/faluche3d/workshop/matieres";
@@ -69,6 +70,28 @@ describe("scène de la faluche à créer", () => {
         expect(auRepos()).toBe(true);
     });
 
+    it("à l'arrivée d'une autre faluche, tous les rubans se posent avant le premier insigne", async () => {
+        const { scene } = await ouvrir();
+        attendre(5);
+        await scene.composer(composition({ annee: 5, role: "gc", elus: ["crous"] }), true);
+        const estRuban = (o: Object3D) => !!o.userData.ruban;
+        const montre = (o: Object3D | null): boolean => !o || (o.visible && montre(o.parent));
+        const mailles = objets((o) => (o as Mesh).isMesh && !!o.userData.cle);
+        // Le fond de satin d'un insigne se pose avec lui
+        const rubans = mailles.filter((o) => estRuban(o) && !(o as Mesh<BoxGeometry>).geometry.type.startsWith("Box"));
+        const insignes = mailles.filter((o) => !estRuban(o));
+        expect(rubans.length).toBeGreaterThan(5);
+        expect(mailles.some(montre)).toBe(false);
+        const vus = { rubans: false, insignes: false };
+        for (let t = 0; t < 2.5; t += 0.05) {
+            attendre(0.05);
+            vus.rubans ||= rubans.every(montre);
+            vus.insignes ||= insignes.some(montre);
+            if (vus.insignes) expect(vus.rubans).toBe(true);
+        }
+        expect(mailles.every(montre)).toBe(true);
+    });
+
     it("seul ce qui change est annoncé comme nouveau", async () => {
         const { scene } = await ouvrir();
         expect((await scene.composer(composition()))!.nouvelles).toEqual([]);
@@ -126,7 +149,7 @@ describe("scène de la faluche à créer", () => {
         const [x, y] = [camera().x, camera().y];
         for (const cle of ["embleme", "etude", "elu", "circulaire", "croix"]) scene.montrer(cle);
         scene.montrer("inconnue");
-        attendre(3);
+        attendre(5);
         expect(Math.hypot(camera().x - x, camera().y - y)).toBeGreaterThan(0.05);
         expect(auRepos()).toBe(true);
     });
@@ -237,6 +260,39 @@ describe("scène de la faluche à créer", () => {
         expect(auRepos()).toBe(true);
         expect(scene.photographier(10, 10)).toBeUndefined();
         expect(await scene.composer(composition())).toBeUndefined();
+    });
+});
+
+describe("ce qui pend", () => {
+    it("le ruban et sa croix se balancent quand on tourne, même sur un appareil lent, puis reviennent en place", () => {
+        const ruban = new Mesh(new PlaneGeometry(0.025, 0.09, 1, 9).translate(0, -0.045, 0));
+        const croix = new Group().add(new Mesh(new PlaneGeometry(0.03, 0.03).translate(0, -0.11, 0)));
+        const groupe = new Group().add(ruban, croix);
+        const pendant = { cadre: new Matrix4(), longueur: 0.08, maillons: [{ objet: croix, hauteur: -0.093 }] };
+        const piece = { cle: "croix", groupe, souples: [], rigides: [], pendants: [{ ...pendant, objets: [ruban, croix] }] };
+        const { position } = ruban.geometry.attributes;
+        const [haut, bas] = [0, position.count - 1];
+        const depart = position.clone();
+        const ecart = (i: number) => Math.abs(position.getX(i) - depart.getX(i));
+
+        const balanciers = new Balanciers(false);
+        balanciers.remplacer([piece]);
+        for (const pas of [0.05, 0.01]) {
+            let [angle, ampleur, tour] = [0, 0, 0];
+            balanciers.animer(pas, angle);
+            for (let t = 0; t < 0.5; t += pas) {
+                expect(balanciers.animer(pas, (angle += 2 * pas))).toBe(true);
+                ampleur = Math.max(ampleur, ecart(bas));
+                tour = Math.max(tour, Math.abs(croix.rotation.z));
+            }
+            expect(ampleur).toBeGreaterThan(0.004);
+            expect(tour).toBeGreaterThan(0.1);
+            expect(ecart(haut)).toBeLessThan(0.0001);
+            let images = 0;
+            while (balanciers.animer(pas, angle)) expect(++images * pas).toBeLessThan(5);
+            expect(ecart(bas)).toBeLessThan(0.00001);
+            expect(croix.rotation.z).toBeCloseTo(0);
+        }
     });
 });
 

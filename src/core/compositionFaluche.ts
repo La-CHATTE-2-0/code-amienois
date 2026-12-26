@@ -253,6 +253,9 @@ function composerDevise(r: Reponses, dire: Dire): string[] {
     return mots;
 }
 
+/** À Amiens, toute faluche a ses ciseaux, avec l'année du baptême : c'est aussi celle de la couture. */
+export const aCiseauxDOffice = ({ type, villeEtude }: Reponses) => type !== "honoris" && villeEtude === "Amiens";
+
 /** Insignes du velours, dans l'ordre de la lecture, et ceux qui passent en tête du circulaire (article 8). */
 function composerOfficiels(r: Reponses, dire: Dire) {
     const officiels: PieceVelours[] = [];
@@ -266,14 +269,17 @@ function composerOfficiels(r: Reponses, dire: Dire) {
     const poserEnTete = (cle: string, piece: Omit<PieceCirculaire, "metal"> & { metal?: Metal }) =>
         enTete.push({ cle, pieces: [{ metal: "or", ...piece }] });
 
-    if (r.cousue) {
+    const amienois = aCiseauxDOffice(r);
+    if (r.cousue || amienois) {
         const anneeCousue = lireAnnee(r.cousueAnnee);
         const annee = anneeCousue ? deuxChiffres(anneeCousue) : "";
         const nombre = Math.min(9, +r.cousueNombre || 1);
         const exposant = nombre > 1 ? String(nombre) : "";
         poser("ciseaux", "Ciseaux", { indice: annee, exposant, ruban: r.cousueBizut ? C.bleuVif : undefined });
-        const sens = `a cousu ses rubans${annee && ` en ${anneeCousue}`}${r.cousueBizut ? ", encore bizut" : ""}`;
+        const quand = annee && ` en ${anneeCousue}${amienois ? ", l'année de son baptême" : ""}`;
+        const sens = `a cousu ses rubans${quand}${r.cousueBizut ? ", encore bizut" : ""}`;
         dire("ciseaux", "velours", "Ciseaux", sens + (exposant && `, ${exposant} faluches cousues en tout`));
+        if (amienois && !annee) dire("ciseaux", "velours", "Ciseaux", "indique ton année de baptême", true);
     }
     if (r.anatomie) {
         const [sens, pierre] = {

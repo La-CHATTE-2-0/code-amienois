@@ -25,8 +25,11 @@ export interface Bilan extends Ajustements {
 }
 
 export interface SceneComposeur {
-    /** Monte cette faluche. Rien n'est rendu si une plus récente a été demandée entre-temps. */
-    composer(composition: Composition): Promise<Bilan | undefined>;
+    /**
+     * Monte cette faluche. Rien n'est rendu si une plus récente a été demandée entre-temps.
+     * entiere : une autre faluche, dont toutes les pièces se posent.
+     */
+    composer(composition: Composition, entiere?: boolean): Promise<Bilan | undefined>;
     aller(vue: NomVue): void;
     /** Cadre ce que désigne une ligne de la lecture. */
     montrer(cle: string): void;
@@ -125,6 +128,7 @@ export async function creerScene(
     /** perimee : une autre faluche est demandée, celle-ci ne sert plus. */
     async function composer(
         composition: Composition,
+        entiere: boolean,
         pause: number,
         perimee: () => boolean,
     ): Promise<Bilan | undefined> {
@@ -137,7 +141,7 @@ export async function creerScene(
 
         matieres.teindreVelours(composition.velours);
         const montage = monter(composition, outils);
-        const nouvelles = pieces.remplacer(montage.pieces);
+        const nouvelles = pieces.remplacer(montage.pieces, entiere);
         ecussons.alleger(lieux);
         pencherVelours();
         boucle.reveiller();
@@ -145,13 +149,13 @@ export async function creerScene(
     }
 
     return {
-        composer(composition) {
+        composer(composition, entiere = false) {
             const numero = ++demande;
             const perimee = () => numero !== demande || detruite;
             const maintenant = performance.now();
             const pause = maintenant - derniereDemande < RAPPROCHEES ? PAUSE : 0;
             derniereDemande = maintenant;
-            const montage = montageEnCours.then(() => composer(composition, pause, perimee));
+            const montage = montageEnCours.then(() => composer(composition, entiere, pause, perimee));
             montageEnCours = montage.catch(() => {});
             return montage;
         },

@@ -53,16 +53,42 @@ function lire({ scene }: GLTF): Modele {
     return { morceaux, taille: boite.getSize(new Vector3()), centre: boite.getCenter(new Vector3()) };
 }
 
-/** Hauteur où la croix se balance sous sa barre, que tient le ruban, mesurée sur son modèle. */
-export const ATTACHE_CROIX = -0.0929;
+/**
+ * Hauteurs où la croix s'articule, mesurées sur son modèle : le bas de l'anneau soudé à la barre, où pend un maillon,
+ * puis le bas de ce maillon, où pend la croix.
+ */
+export const ARTICULATIONS_CROIX = { anneau: -0.0984, maillon: -0.1025 };
 
-/** Partie d'un modèle au-dessus, ou au-dessous, de cette hauteur. */
-function couper({ morceaux, ...mesures }: Modele, hauteur: number, dessus: boolean): Modele {
+/** Morceaux de la croix qui bougent séparément : la barre et son anneau soudé, le maillon, puis le reste. */
+const PARTIES_CROIX: [nom: string, haut: number, bas: number][] = [
+    ["Croix_barre", Infinity, -0.095],
+    ["Croix_maillon", -0.095, -0.1],
+    ["Croix", -0.1, -Infinity],
+];
+
+/** Partie d'un modèle dont le haut est entre ces hauteurs. Une partie est faite de faces qui se touchent. */
+function extraire({ morceaux, ...mesures }: Modele, haut: number, bas: number): Modele {
     const garder = ({ geometrie, matiere }: Morceau): Morceau => {
         const { position } = geometrie.attributes;
         const faces = Array.from(geometrie.index!.array);
-        const milieu = (i: number) => [0, 1, 2].reduce((s, k) => s + position.getY(faces[i - (i % 3) + k]) / 3, 0);
-        const gardees = faces.filter((_, i) => milieu(i) > hauteur === dessus);
+        // Deux sommets au même endroit n'en font qu'un, et chaque face relie les siens
+        const places = new Map<string, number>();
+        const lien = Array.from({ length: position.count }, (_, i) => {
+            const place = [position.getX(i), position.getY(i), position.getZ(i)].map((x) => Math.round(x * 1e5)).join();
+            if (!places.has(place)) places.set(place, i);
+            return places.get(place)!;
+        });
+        const racine = (i: number) => {
+            while (lien[i] !== i) i = lien[i] = lien[lien[i]];
+            return i;
+        };
+        faces.forEach((sommet, i) => (lien[racine(sommet)] = racine(faces[i - (i % 3)])));
+        const sommets = new Map<number, number>();
+        for (const i of faces) sommets.set(racine(i), Math.max(sommets.get(racine(i)) ?? -Infinity, position.getY(i)));
+        const gardees = faces.filter((i) => {
+            const y = sommets.get(racine(i))!;
+            return y <= haut && y > bas;
+        });
         return { geometrie: geometrie.clone().setIndex(gardees), matiere };
     };
     return { morceaux: morceaux.map(garder), ...mesures };
@@ -86,8 +112,10 @@ export class Bibliotheque {
             const demande = this.chargerFichier(fichierPiece(piece))
                 .then((fichier) => {
                     const modele = lire(fichier);
-                    this.modeles.set(piece, piece === "Croix" ? couper(modele, ATTACHE_CROIX, false) : modele);
-                    if (piece === "Croix") this.modeles.set("Croix_barre", couper(modele, ATTACHE_CROIX, true));
+                    this.modeles.set(piece, modele);
+                    if (piece === "Croix") {
+                        for (const [nom, ...entre] of PARTIES_CROIX) this.modeles.set(nom, extraire(modele, ...entre));
+                    }
                     this.manquants.delete(piece);
                 })
                 .catch(() => {

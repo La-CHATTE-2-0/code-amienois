@@ -288,6 +288,15 @@ interface Contexte {
 export const niveauAtteint = (annee: number, { equivalences = 0, niveau = 0 }: SignesAnnee) =>
     Math.min(ANNEES_MAX, Math.max(annee, Math.min(niveau || Infinity, annee + equivalences)));
 
+/** Établissement privé cette année-là, pour des études commencées à l'année debut. */
+export function estPrive({ prive, signes }: Etudes, debut: number, annee: number): boolean {
+    for (let x = annee; x > debut; x--) {
+        const change = signes[x]?.prive;
+        if (change !== undefined) return change;
+    }
+    return prive;
+}
+
 /** Étoiles et signes d'une suite d'études, année par année. */
 function composerEtudes(x: SuiteEtudes, contexte: Contexte) {
     const { dire, groupes, liseres } = contexte;
@@ -373,12 +382,14 @@ function composerEtudes(x: SuiteEtudes, contexte: Contexte) {
             ...signesSous(signes, taille),
         });
         // Le moivre suit toujours l'emblème de baptême ; ensuite, un nouveau si l'établissement change
-        if (annee === debut && (x.principale || (x.quand === "apres" && contexte.prive !== x.prive))) {
-            etoile.moivre = x.prive ? C.blanc : C.bleuMoivre;
-            const secteur = x.prive ? "privé" : "public";
+        const prive = estPrive(x, debut, annee);
+        const premier = x.principale && annee === debut;
+        if (premier || (!petit && contexte.prive !== null && contexte.prive !== prive)) {
+            etoile.moivre = prive ? C.blanc : C.bleuMoivre;
+            const secteur = prive ? "privé" : "public";
             const sens = contexte.prive === null ? `études dans le ${secteur}` : `passage dans le ${secteur}`;
-            dire(cle, "circulaire", `Moivre ${x.prive ? "blanc" : "bleu"}`, sens);
-            contexte.prive = x.prive;
+            dire(cle, "circulaire", `Moivre ${prive ? "blanc" : "bleu"}`, sens);
+            contexte.prive = prive;
         }
         direAnnee(annee);
 

@@ -303,6 +303,17 @@ describe("plusieurs filières", () => {
         expect([nombre(false, false), nombre(false, true), nombre(true, true)]).toEqual([1, 2, 1]);
     });
 
+    it("dans une même filière, un nouveau moivre l'année où l'établissement change", () => {
+        const signes = { 2: { prive: false }, 4: { prive: true } };
+        const { groupes, sections } = vierge({ filiere: "commerce", annee: 5, prive: true, signes });
+        expect(moivres(groupes).map(({ cle, moivre }) => [cle, moivre])).toEqual([
+            ["annee1", "#e4e1da"],
+            ["annee2", "#74ebed"],
+            ["annee4", "#e4e1da"],
+        ]);
+        expect(sections).toHaveLength(1);
+    });
+
     it("l'emblème du baptême reste au front, quelles que soient les autres études", () => {
         for (const filiere of filieres) {
             for (const quand of ["avant", "apres", "double"] as const) {

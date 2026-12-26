@@ -36,8 +36,8 @@ export function asseoir(
     const normale = parX.clone().cross(parY).normalize();
     const [axeX, axeY] = [new Vector3(), new Vector3()];
 
-    /** Velours sous l'insigne, dans le repère de l'insigne. */
-    const sonder = () => {
+    /** Velours sous l'insigne, sur cette largeur, dans le repère de l'insigne. */
+    const sonder = (large: number) => {
         axeY.set(0, 0, 0).addScaledVector(parX, vers[0]).addScaledVector(parY, vers[1]);
         axeY.addScaledVector(normale, -axeY.dot(normale)).normalize().applyAxisAngle(normale, rotation);
         axeX.copy(axeY).cross(normale);
@@ -46,7 +46,7 @@ export function asseoir(
             for (let j = -3; j <= 3; j++) {
                 const d = axeX
                     .clone()
-                    .multiplyScalar((i / 4) * largeur)
+                    .multiplyScalar((i / 4) * large)
                     .addScaledVector(axeY, (j / 6) * longueur);
                 const [dx, dy] = [d.dot(parX), d.dot(parY)];
                 const q = pres((dx * yy - dy * xy) / determinant, (dy * xx - dx * xy) / determinant).sub(milieu);
@@ -56,9 +56,10 @@ export function asseoir(
         return points;
     };
 
-    // Le plan de l'insigne se rapproche du plan moyen du velours
+    // Le plan de l'insigne se rapproche du plan moyen du velours, mesuré assez large pour qu'un insigne fin ne bascule pas
+    const appui = Math.max(largeur, longueur / 3);
     for (let essai = 0; essai < 4; essai++) {
-        const [hauteur, penteX, penteY] = planMoyen(sonder());
+        const [hauteur, penteX, penteY] = planMoyen(sonder(appui));
         const incline = normale
             .clone()
             .addScaledVector(axeX, -penteX * 0.9)
@@ -66,7 +67,7 @@ export function asseoir(
         normale.copy(incline.normalize());
         milieu.addScaledVector(normale, hauteur * 0.9);
     }
-    const hauteurs = sonder()
+    const hauteurs = sonder(largeur)
         .map(([, , z]) => z)
         .sort((p, q) => p - q);
     milieu.addScaledVector(normale, hauteurs[Math.floor(hauteurs.length * 0.93)] + cale);

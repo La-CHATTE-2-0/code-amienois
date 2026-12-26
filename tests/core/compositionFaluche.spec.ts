@@ -107,6 +107,14 @@ describe("composition de la faluche", () => {
         expect(avec("201", "2", "20 17", "abc", "1900")).toEqual(avec("", "", "", "", ""));
     });
 
+    it("à Amiens, les ciseaux sont là d'office et demandent l'année du baptême", () => {
+        const ciseaux = (r: Partial<Reponses>) =>
+            exemple({ cousue: false, ...r }).lignes.filter(({ cle }) => cle === "ciseaux");
+        expect(ciseaux({ cousueAnnee: "" }).map(({ aConfirmer }) => aConfirmer)).toEqual([false, true]);
+        expect(ciseaux({ cousueAnnee: "", villeEtude: "Lille" })).toEqual([]);
+        expect(ciseaux({ cousueAnnee: 2019 })).toHaveLength(1);
+    });
+
     it("chaque pièce montée a sa ligne de lecture", () => {
         const c = exemple({
             insignes: Object.keys(INSIGNES).filter((cle) => cle !== "singe"),
@@ -156,7 +164,7 @@ describe("textes de la lecture", () => {
                 "Circulaire en velours fiolet : Sage-femme",
                 "Moivre bleu : études dans le public",
                 "Étoile argentée : a redoublé sa 2e année",
-                "Ciseaux : a cousu ses rubans en 2023, encore bizut",
+                "Ciseaux : a cousu ses rubans en 2023, l'année de son baptême, encore bizut",
                 "2 haches : deux prises de guerre",
                 "AESFA : trésorier, de 2021 à 2022",
                 "Croix : Grand Maître Inter-Velours (sage-femme), en activité",
@@ -173,7 +181,9 @@ describe("textes de la lecture", () => {
     });
 
     it("le bourreau Inter-Velours est nommé comme sa croix", () => {
-        const [texte] = lues({ filiere: "infirmier", role: "bourreau" }).filter((x) => x.startsWith("Ruban de bourreau"));
+        const [texte] = lues({ filiere: "infirmier", role: "bourreau" }).filter((x) =>
+            x.startsWith("Ruban de bourreau"),
+        );
         expect(texte).toBe("Ruban de bourreau : bourreau Inter-Velours (sage-femme), en activité");
     });
 });

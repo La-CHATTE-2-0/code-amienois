@@ -10,10 +10,10 @@ import type { TourDeTete } from "../surface/tourDeTete";
 export interface Accroche {
     /** x le long du bandeau, y vers le haut, z vers l'extérieur, dans le repère où l'objet est posé. */
     cadre: Matrix4;
-    /** Longueur qui se balance, en mètres : la plus longue est la plus lente. */
+    /** Longueur qui se courbe, en mètres. Plus bas, tout suit d'un bloc. */
     longueur: number;
-    /** Tourne d'un bloc au lieu de se courber. */
-    raide?: boolean;
+    /** Objets passés l'un dans l'autre au bout, du haut vers le bas : chacun tourne en plus à cette hauteur. */
+    maillons?: { objet: Object3D; hauteur: number }[];
 }
 
 export interface Pendant extends Accroche {
@@ -23,7 +23,7 @@ export interface Pendant extends Accroche {
 }
 
 /** Longueur commune à ce qui pend à l'arrière : tout s'y balance ensemble, sans se croiser. */
-export const LONGUEUR_ARRIERE = 0.15;
+export const LONGUEUR_ARRIERE = 0.06;
 
 /** Ce qui porte une même clé de la lecture : ruban, insigne ou groupe d'insignes. */
 export interface PieceMontee {

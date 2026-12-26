@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { FOIS_MAX, niveauAtteint, ordinal, type SuiteEtudes } from "../../../core/circulaireFaluche";
+import { estPrive, FOIS_MAX, niveauAtteint, ordinal, type SuiteEtudes } from "../../../core/circulaireFaluche";
 import { ANNEES_MAX, SUITE_MAX, sigleAnnee } from "../../../core/cursus";
 import { DRAPEAUX } from "../../../core/drapeaux";
 import { estEnLettres, FILIERES, RATTACHEMENTS, SPECIALITES } from "../../../core/filieres";
@@ -69,8 +69,20 @@ function changerFiliere(cle: string) {
 const fois = (annee: number) => etudes.value.fois[annee] ?? 1;
 const refaire = (annee: number) => (etudes.value.fois[annee] = (fois(annee) % FOIS_MAX) + 1);
 
+const prive = (annee: number) => estPrive(etudes.value, debut.value, annee);
+/** Passe du public au privé, ou l'inverse, à partir de cette année. */
+function changerEtablissement(annee: number) {
+    const choix = !prive(annee);
+    if (annee === debut.value) {
+        etudes.value.prive = choix;
+        return;
+    }
+    const { prive: _, ...notes } = etudes.value.signes[annee] ?? {};
+    etudes.value.signes[annee] = choix === prive(annee - 1) ? notes : { ...notes, prive: choix };
+}
+
 const SIGNES: {
-    cle: Exclude<keyof SignesAnnee, "etranger" | "sabbatique" | "equivalences" | "niveau">;
+    cle: Exclude<keyof SignesAnnee, "etranger" | "sabbatique" | "equivalences" | "niveau" | "prive">;
     nom: string;
 }[] = [
     { cle: "major", nom: "Major de promotion" },
@@ -109,7 +121,7 @@ const niveaux = computed(() =>
 );
 const anneesSignes = computed(() =>
     validees.value.map((value) => {
-        const { niveau: _, ...notes } = etudes.value.signes[value] ?? {};
+        const { niveau: _, prive: __, ...notes } = etudes.value.signes[value] ?? {};
         const nombre = Object.values(notes).filter(Boolean).length;
         const suite = nombre ? `, ${nombre} signe${nombre > 1 ? "s" : ""}` : "";
         return { title: nomAnnee(value) + suite, value };
@@ -195,7 +207,18 @@ const anneesSignes = computed(() =>
                         </v-chip>
                     </v-chip-group>
                 </div>
-                <v-checkbox v-if="!enDouble" v-model="etudes.prive" label="Établissement privé" class="etudes__large" />
+                <div v-if="!enDouble" class="etudes__large" role="group" aria-label="Établissement public ou privé">
+                    <p class="mb-1">Établissement : appuie sur une année pour passer du public au privé</p>
+                    <v-chip
+                        v-for="annee in faites"
+                        :key="annee"
+                        class="mr-2 mb-2"
+                        :class="{ 'est-choisi': prive(annee) }"
+                        @click="changerEtablissement(annee)"
+                    >
+                        {{ ordinal(annee) }} : {{ prive(annee) ? "privé" : "public" }}
+                    </v-chip>
+                </div>
                 <v-expansion-panels class="etudes__large" variant="accordion">
                     <v-expansion-panel title="Équivalence, année sabbatique, autres signes">
                         <v-expansion-panel-text>

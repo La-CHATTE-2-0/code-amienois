@@ -53,7 +53,7 @@ watch(
     () => props.composition,
     async (composition) => {
         articles.value = [];
-        const resultat = await scene()?.composer(composition);
+        const resultat = await scene()?.composer(composition, entiere);
         if (!resultat) return;
         bilan.value = resultat;
         const { nouvelles } = resultat;
