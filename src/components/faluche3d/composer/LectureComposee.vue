@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
 import type { LigneLecture, Zone } from "../../../core/circulaireFaluche";
+import pages from "../../../core/page";
 
 const props = defineProps<{
     lignes: LigneLecture[];
@@ -52,6 +53,16 @@ watch(
                 >
                     <p class="lecture__sens">
                         <strong>{{ ligne.quoi }}</strong> : {{ ligne.sens }}.
+                        <!-- Dans un nouvel onglet : la faluche en cours n'est pas perdue -->
+                        <a
+                            v-if="ligne.cle === 'secu'"
+                            :href="pages.guide_secu.url"
+                            target="_blank"
+                            rel="noopener"
+                            @click.stop
+                            @keydown.enter.stop
+                            >{{ pages.guide_secu.name }}</a
+                        >
                     </p>
                 </v-list-item>
             </v-list>

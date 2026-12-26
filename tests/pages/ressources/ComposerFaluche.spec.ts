@@ -11,6 +11,7 @@ import { autresEtudesVierges, reponsesVierges } from "../../../src/core/reponses
 import { etapes } from "../../../src/core/lectureFaluche";
 import ComposerFaluche from "../../../src/pages/ressources/ComposerFaluche.vue";
 import { mountWithRouter } from "../../helpers/mountPage";
+import { ARTICLE_SECU } from "../../../src/core/secuFaluche";
 import { reponsesExemple } from "../../helpers/reponses";
 
 enableAutoUnmount(afterEach);
@@ -246,5 +247,20 @@ describe("lecture et boutiques", () => {
         expect(wrapper.text()).toContain("Pas trouvé dans ces boutiques");
         await wrapper.find("button").trigger("click");
         expect(wrapper.emitted("fermer")).toHaveLength(1);
+    });
+
+    it("la sécu mène au « Guide Sécu' », depuis la pièce et depuis sa ligne", async () => {
+        const piece = mount(OuTrouver, { props: { articles: [ARTICLE_SECU] } });
+        const { lignes } = composer({ ...reponsesExemple(), secu: "oeillet" });
+        const lecture = mount(LectureComposee, { props: { lignes, choisie: "" } });
+        for (const wrapper of [piece, lecture]) {
+            expect(wrapper.findAll("a").map((lien) => lien.attributes("href"))).toEqual(["/guide-secu"]);
+        }
+        expect(piece.text()).not.toContain("boutiques");
+        // Suivre le lien ne change pas la pièce montrée
+        const lien = lecture.find("a");
+        lien.element.addEventListener("click", (e) => e.preventDefault());
+        await lien.trigger("click");
+        expect(lecture.emitted("choisir")).toBeUndefined();
     });
 });

@@ -23,9 +23,23 @@ function boutiques(article: Article) {
         />
         <div v-for="article in articles" :key="article.id" class="mb-2">
             <p class="font-weight-bold">{{ article.nom }}</p>
-            <p v-if="!liensArticle(article).length">Pas trouvé dans ces boutiques, voir leurs catalogues :</p>
+            <template v-if="article.guide">
+                <p>Comment la poser et choisir ses pièces :</p>
+                <v-btn
+                    :href="article.guide.url"
+                    target="_blank"
+                    rel="noopener"
+                    size="small"
+                    variant="outlined"
+                    class="mt-1"
+                    :aria-label="`${article.guide.nom}, nouvel onglet`"
+                >
+                    {{ article.guide.nom }}
+                </v-btn>
+            </template>
+            <p v-else-if="!liensArticle(article).length">Pas trouvé dans ces boutiques, voir leurs catalogues :</p>
             <v-btn
-                v-for="{ boutique, url } in boutiques(article)"
+                v-for="{ boutique, url } in article.guide ? [] : boutiques(article)"
                 :key="boutique"
                 :href="url"
                 target="_blank"
@@ -38,7 +52,9 @@ function boutiques(article: Article) {
                 {{ boutique }}
             </v-btn>
         </div>
-        <p class="text-medium-emphasis">À voir aussi : « À la chapellerie ».</p>
+        <p v-if="articles.some(({ guide }) => !guide)" class="text-medium-emphasis">
+            À voir aussi : « À la chapellerie ».
+        </p>
     </v-card>
 </template>
 

@@ -1,3 +1,10 @@
+import type { Article } from "./boutiques";
+import pages from "./page";
+
+const { name, url } = pages.guide_secu;
+/** Montré quand on touche la sécu. */
+export const ARTICLE_SECU: Article = { id: "secu", nom: "Sécu", guide: { nom: name, url } };
+
 /** Sécu : la chaîne qui retient la faluche, d'après le « Guide Sécu' » du site. */
 export interface Secu {
     attache: string;

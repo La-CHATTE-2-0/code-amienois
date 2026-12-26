@@ -10,6 +10,8 @@ interface References {
 export interface Article extends References {
     id: string;
     nom: string;
+    /** Page du site qui l'explique, à la place des boutiques. */
+    guide?: { nom: string; url: string };
 }
 
 export const BOUTIQUES = [

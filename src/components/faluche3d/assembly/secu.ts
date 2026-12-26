@@ -12,7 +12,7 @@ import {
     TubeGeometry,
     Vector3,
 } from "three";
-import type { Secu } from "../../../core/secuFaluche";
+import { ARTICLE_SECU, type Secu } from "../../../core/secuFaluche";
 import { BAS } from "../surface/tourDeTete";
 import type { Etabli } from "./etabli";
 
@@ -52,7 +52,7 @@ function jetables<T extends Group>(groupe: T): T {
     groupe.traverse((maille) => {
         if (!(maille instanceof Mesh)) return;
         maille.castShadow = maille.receiveShadow = true;
-        maille.userData.jetable = true;
+        Object.assign(maille.userData, { jetable: true, article: ARTICLE_SECU });
     });
     return groupe;
 }
