@@ -9,15 +9,16 @@ import {
     ROLES_ASSO,
 } from "./associationsFaluche";
 import {
-    anneeValide,
     capitales,
     composerCirculaire,
     deuxChiffres,
     type Dire,
     type GroupeCirculaire,
     type LigneLecture,
+    lireAnnee,
     type Lisere,
     ordinal,
+    peutEtreParfait,
     type PieceCirculaire,
     type SectionCirculaire,
 } from "./circulaireFaluche";
@@ -35,7 +36,7 @@ import {
 } from "./croixFaluche";
 import { filiereDe, FILIERES, nomTissu } from "./filieres";
 import { INSIGNES } from "./insignesVelours";
-import { type Reponses, reponsesVierges } from "./reponsesFaluche";
+import { type Annee, type Reponses, reponsesVierges } from "./reponsesFaluche";
 import { imageEcusson, PROVINCES, type Ville, VILLES } from "./villesFaluche";
 
 /** Place d'un ruban de ville : de l'avant vers l'arrière à gauche, province et naissance à droite. */
@@ -159,7 +160,10 @@ function composerVilles(r: Reponses, dire: Dire): RubanVille[] {
             .join("");
 
     if (etude) {
-        const chiffres = (annee: string | number) => (anneeValide(annee) ? deuxChiffres(annee) : "");
+        const chiffres = (saisie: Annee) => {
+            const annee = lireAnnee(saisie);
+            return annee ? deuxChiffres(annee) : "";
+        };
         const autres = uniques(r.villes.filter((x) => VILLES[x.nom] && x.nom !== r.villeEtude)).slice(0, VILLES_PLUS);
         const avant = autres.filter((x) => x.quand === "avant");
         // De l'avant vers l'arrière ; l'année est celle de l'arrivée dans la ville
@@ -234,11 +238,12 @@ function composerVilles(r: Reponses, dire: Dire): RubanVille[] {
 }
 
 /** Années passées dans une association, sur deux chiffres. */
-function anneesAsso(premiere: string | number, derniere: string | number): string[] {
-    if (!anneeValide(premiere)) return anneeValide(derniere) ? [deuxChiffres(derniere)] : [];
-    const fin = anneeValide(derniere) ? +derniere : +premiere;
-    const nombre = Math.max(1, Math.min(ANNEES_ASSO, fin - +premiere + 1));
-    return Array.from({ length: nombre }, (_, i) => deuxChiffres(+premiere + i));
+function anneesAsso(premiere: Annee, derniere: Annee): string[] {
+    const fin = lireAnnee(derniere);
+    const debut = lireAnnee(premiere) ?? fin;
+    if (!debut) return [];
+    const nombre = Math.max(1, Math.min(ANNEES_ASSO, (fin ?? debut) - debut + 1));
+    return Array.from({ length: nombre }, (_, i) => deuxChiffres(debut + i));
 }
 
 function composerAssos(r: Reponses, dire: Dire): RubanAsso[] {
@@ -308,7 +313,8 @@ function composerOfficiels(r: Reponses, dire: Dire) {
         enTete.push({ cle, pieces: [{ metal: "or", ...piece }] });
 
     if (r.cousue) {
-        const annee = anneeValide(r.cousueAnnee) ? deuxChiffres(r.cousueAnnee) : "";
+        const anneeCousue = lireAnnee(r.cousueAnnee);
+        const annee = anneeCousue ? deuxChiffres(anneeCousue) : "";
         const nombre = Math.min(9, +r.cousueNombre || 1);
         const exposant = nombre > 1 ? String(nombre) : "";
         poser("ciseaux", "Ciseaux", { indice: annee, exposant, ruban: r.cousueBizut ? C.bleuMoivre : undefined });
@@ -316,7 +322,7 @@ function composerOfficiels(r: Reponses, dire: Dire) {
             "ciseaux",
             "velours",
             `Ciseaux${annee && `, ${annee} en indice`}${exposant && `, ${exposant} en exposant`}`,
-            `A cousu ses rubans${annee && ` en ${r.cousueAnnee}`}${r.cousueBizut ? ", en tant que bizut (ruban bleu)" : ""}`,
+            `A cousu ses rubans${annee && ` en ${anneeCousue}`}${r.cousueBizut ? ", en tant que bizut (ruban bleu)" : ""}`,
             amiens,
         );
     }
@@ -528,8 +534,9 @@ function composerOrdres(r: Reponses, dire: Dire): OrdrePorte[] {
         portes.push({ cle: `ordre_${sorte}`, sorte, cordes: [], grelots: [] });
         dire(`ordre_${sorte}`, "ordres", nom, `${port}. ${sens}`, "Page des ordres");
     }
-    if (choisis.length) {
-        const sens = "Avec les autres insignes du velours. Seuls le grelot et la mignonnette pendent à l'arrière";
+    if (choisis.some((sorte) => sorte !== "charlottes")) {
+        const sens =
+            "Avec les autres insignes du velours. Seuls le grelot, la mignonnette et le nœud des Charlottes pendent à l'arrière";
         dire("", "ordres", "Dans la partie officielle", sens, "Usage à Amiens", "usage");
     }
     return portes;
@@ -576,7 +583,7 @@ export function composer(reponses: Reponses): Composition {
     if (honoris) circulaire = composerHonoris(r.couleurVelours === "noir", dire);
     else {
         const { principale, groupes, sections, liseres } = composerCirculaire(r, dire);
-        if (r.parfait) {
+        if (r.parfait && peutEtreParfait(r)) {
             groupes.push({ cle: "parfait", pieces: [{ piece: "Abeille", taille: 1, metal: "or" }] });
             dire("parfait", "circulaire", "Abeille", "Cursus parfait, à la fin du circulaire", "Article 7");
         }
@@ -610,12 +617,13 @@ export function composer(reponses: Reponses): Composition {
 
     // Le singe reste seul : les autres insignes de la partie officielle sont retirés le temps de la sanction
     const singe = composition.officiels.find(({ cle }) => cle === "ins_singe");
-    const ordres = composition.ordres.filter(({ cle }) => cle !== "grelot");
+    const pendALArriere = ({ sorte }: OrdrePorte) => sorte === "grelot" || sorte === "charlottes";
+    const ordres = composition.ordres.filter((ordre) => !pendALArriere(ordre));
     const retires = composition.officiels.length - 1 + ordres.length;
     if (singe && retires) {
         const caches = new Set([...composition.officiels, ...ordres].filter((x) => x !== singe).map(({ cle }) => cle));
         composition.officiels = [singe];
-        composition.ordres = composition.ordres.filter(({ cle }) => cle === "grelot");
+        composition.ordres = composition.ordres.filter(pendALArriere);
         lignes = lignes.filter(({ cle, quoi }) => !caches.has(cle) && quoi !== "Dans la partie officielle");
         const s = retires > 1 ? "s" : "";
         const sens = "Tant que dure la sanction, seul le singe reste sur la partie officielle";

@@ -147,7 +147,6 @@ describe("circulaire d'une seule filière", () => {
             fois: { 2: 2, 4: 3 },
             agregation: true,
             capes: true,
-            parfait: true,
             signes: {
                 1: { alternance: true, etranger: "Italie" },
                 2: { rattrapage: true, perte: true },
@@ -158,11 +157,24 @@ describe("circulaire d'une seule filière", () => {
         });
         expect(pieces(circulaire)).toEqual([
             ...["Balance", "Etoile", "Etoile", "Etoile*", "Vache", "Etoile", "Large_palme", "Double_palme", "L_0"],
-            ...["Balance", "L_E", "Etoile", "Petit_a", "Petit_c", "Simple_palme", "Abeille"],
+            ...["Balance", "L_E", "Etoile", "Petit_a", "Petit_c", "Simple_palme"],
         ]);
         const { annee1, annee2, annee2r, annee5 } = Object.fromEntries(circulaire.groupes.map((g) => [g.cle, g]));
         expect(annee1.sous).toMatchObject([{ piece: "L_A" }, { drapeau: "Italie" }]);
         expect([annee2.noir, annee2r.noir, annee5.quille]).toEqual([true, undefined, true]);
+    });
+
+    it("les initiales de la spécialité suivent chaque emblème de sciences", () => {
+        const sciences = (r: Partial<Reponses>) => vierge({ filiere: "sciences", annee: 4, ...r });
+        expect(cles(sciences({ specialite: "MG" }))).toEqual([
+            ...["embleme", "specialite", "annee1", "annee2", "annee3"],
+            ...["embleme4", "specialite4", "annee4"],
+        ]);
+        expect(pieces(sciences({ specialite: "SVT", annee: 0 }))).toEqual(["Palmes_sciences", "L_S", "L_V", "L_T"]);
+        const autre = { annee: 0, specialite: "autre", specialiteInitiales: "p-c" };
+        expect(pieces(sciences(autre))).toEqual(["Palmes_sciences", "L_P", "L_C"]);
+        expect(pieces(sciences({ ...autre, specialite: "" }))).toEqual(["Palmes_sciences"]);
+        expect(cles(sciences({ specialite: "MG", filiere: "droit" }))).not.toContain("specialite");
     });
 
     it("un DU ou un MEEF prend la couleur de sa filière de rattachement", () => {

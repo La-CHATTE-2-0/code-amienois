@@ -1,0 +1,127 @@
+import { describe, expect, it } from "vitest";
+import { ASSOS, ASSOS_MAX, ELUS } from "../../src/core/associationsFaluche";
+import { composer } from "../../src/core/compositionFaluche";
+import { ORDRES } from "../../src/core/croixFaluche";
+import { ecrireFaluche, ErreurFichier, lireFaluche, nomFichier } from "../../src/core/fichierFaluche";
+import { FILIERES } from "../../src/core/filieres";
+import { INSIGNES } from "../../src/core/insignesVelours";
+import {
+    associationVierge,
+    autresEtudesVierges,
+    type Reponses,
+    reponsesExemple,
+    reponsesVierges,
+    villeVierge,
+} from "../../src/core/reponsesFaluche";
+
+const remplie = (): Reponses => ({
+    ...reponsesExemple(),
+    diplomes: [3],
+    las: [1, 2],
+    signes: { 2: { major: true, etranger: "" }, 3: { rattrapage: true } },
+    bacAnnee: "17",
+    parcours: [{ ...autresEtudesVierges(), filiere: "droit", annee: 3, quand: "double" }],
+    villes: [{ ...villeVierge(), nom: "Lille", quand: "apres", annee: "2021" }],
+    assos: Object.keys(ASSOS)
+        .slice(0, ASSOS_MAX)
+        .map((nom) => ({ ...associationVierge(), nom, role: "membre", de: "19", a: 2021 })),
+    elus: Object.keys(ELUS),
+    devise: "Dura lex sed lex",
+    insignes: ["cochon"].filter((cle) => INSIGNES[cle]),
+    ordres: Object.keys(ORDRES),
+});
+/** Fichier au bon format, avec ces réponses-là. */
+const fichier = (reponses: unknown, plus = {}) =>
+    JSON.stringify({ ...JSON.parse(ecrireFaluche(reponsesVierges())), reponses, ...plus });
+
+describe("fichier d'une faluche", () => {
+    it.each([
+        ["vierge", reponsesVierges()],
+        ["d'exemple", reponsesExemple()],
+        ["bien remplie", remplie()],
+    ])("une faluche %s se rouvre telle quelle", (_nom, reponses) => {
+        expect(lireFaluche(ecrireFaluche(reponses))).toEqual({ reponses, incomplet: false });
+    });
+
+    it("chaque réponse du formulaire est enregistrée et relue", () => {
+        // Une réponse sans règle resterait vierge : toutes doivent être signalées quand elles sont fausses
+        for (const cle of Object.keys(reponsesVierges())) {
+            expect(
+                lireFaluche(fichier({ [cle]: { faux: true } })).incomplet || ["fois", "signes"].includes(cle),
+                cle,
+            ).toBe(true);
+        }
+    });
+
+    it("le nom du fichier reprend les initiales, sans caractère gênant", () => {
+        expect(nomFichier(reponsesExemple())).toBe("faluche-AD.json");
+        expect(nomFichier({ ...reponsesVierges(), initiales: "../é" })).toBe("faluche-E.json");
+        expect(nomFichier(reponsesVierges())).toBe("faluche-a-monter.json");
+    });
+
+    it("une réponse absente reste vierge, sans rien signaler", () => {
+        expect(lireFaluche(fichier({ filiere: "droit" }))).toEqual({
+            reponses: { ...reponsesVierges(), filiere: "droit" },
+            incomplet: false,
+        });
+    });
+
+    it("ce qui n'est pas un choix du formulaire est laissé de côté", () => {
+        const { reponses, incomplet } = lireFaluche(
+            fichier({
+                filiere: "constructor",
+                annee: 9e9,
+                fois: { 1: 50, 2: 2, __proto__: 3 },
+                signes: { 1: { major: "oui", etranger: "Atlantide" } },
+                villeEtude: "Atlantide",
+                insignes: ["toString", 12, null],
+                assos: Array.from({ length: 500 }, () => ({ nom: "AEPA" })),
+                devise: "<img src=x onerror=alert(1)>".repeat(50),
+                bacAnnee: "201",
+                prive: "oui",
+                inconnu: { piege: true },
+            }),
+        );
+        expect(incomplet).toBe(true);
+        expect(reponses).toMatchObject({ filiere: "", annee: 0, fois: { 2: 2 }, villeEtude: "", insignes: [] });
+        expect([reponses.prive, reponses.bacAnnee, reponses.signes]).toEqual([false, "", { 1: {} }]);
+        expect(reponses.assos).toHaveLength(ASSOS_MAX);
+        expect(reponses.devise).toHaveLength(48);
+        expect(reponses).not.toHaveProperty("inconnu");
+        expect(() => composer(reponses)).not.toThrow();
+    });
+
+    it("un seul insigne par famille, comme dans le formulaire", () => {
+        const toutes = Object.keys(INSIGNES);
+        const { insignes } = lireFaluche(fichier({ insignes: toutes })).reponses;
+        const familles = insignes.map((cle) => INSIGNES[cle].famille).filter(Boolean);
+        expect(insignes.length).toBeLessThan(toutes.length);
+        expect(new Set(familles).size).toBe(familles.length);
+    });
+
+    it("des années hors du cursus ne bloquent pas la faluche", () => {
+        for (const filiere of Object.keys(FILIERES)) {
+            const etudes = {
+                filiere,
+                annee: 15,
+                entree: 2,
+                diplomes: [1, 15],
+                las: [15],
+                signes: { 15: { major: true } },
+            };
+            const { reponses } = lireFaluche(fichier({ ...etudes, parcours: [{ ...etudes, quand: "double" }] }));
+            expect(() => composer(reponses), filiere).not.toThrow();
+        }
+    });
+
+    it.each([
+        ["vide", "", "n'est pas une faluche"],
+        ["d'une autre sorte", "[1, 2]", "n'est pas une faluche"],
+        ["JSON sans rapport", '{"nom":"autre"}', "n'est pas une faluche"],
+        ["d'une version future", fichier({}, { version: 99 }), "version plus récente"],
+        ["sans réponses", fichier(null), "abîmé"],
+    ])("un fichier %s est refusé avec un message clair", (_nom, contenu, message) => {
+        expect(() => lireFaluche(contenu)).toThrow(ErreurFichier);
+        expect(() => lireFaluche(contenu)).toThrow(message);
+    });
+});

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { ASSOS, ASSOS_MAX, ELUS, ROLES_ASSO } from "../../core/associationsFaluche";
-import { BACS, enchainer } from "../../core/circulaireFaluche";
+import { BACS, enchainer, peutEtreParfait } from "../../core/circulaireFaluche";
 import { VILLES_PLUS } from "../../core/compositionFaluche";
 import { BOURREAUX, bourreauDe, CROIX, croixDe, GRELOTS, ORDRES, ROLES_ACTIFS } from "../../core/croixFaluche";
 import { FILIERES } from "../../core/filieres";
@@ -16,6 +16,7 @@ const etudiant = computed(() => reponses.value.type !== "honoris");
 const suites = computed(() => enchainer(reponses.value));
 const suiteDe = (rang: number) => suites.value.find(({ id }) => id === `p${rang + 1}_`);
 const principale = computed(() => suites.value.find((suite) => suite.principale));
+const parfaitPossible = computed(() => peutEtreParfait(reponses.value));
 
 type Choix = { title: string; value: string };
 const choix = (noms: Record<string, string>, vide?: string): Choix[] => [
@@ -64,9 +65,17 @@ function cocherInsigne(cle: string, coche: boolean) {
 const compter = (cles: string[]) => cles.filter((cle) => reponses.value.insignes.includes(cle)).length;
 
 const champs = { density: "comfortable", variant: "outlined", hideDetails: true } as const;
+/** « compiegne » trouve Compiègne. */
+const sansAccent = (texte: string) =>
+    texte
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+const chercher = (texte: string, tape: string) => sansAccent(texte).indexOf(sansAccent(tape.trim()));
+const champAnnee = { inputmode: "numeric", maxlength: 4, placeholder: "17 ou 2017" } as const;
 const defauts = {
     VSelect: champs,
-    VAutocomplete: { ...champs, autoSelectFirst: true },
+    VAutocomplete: { ...champs, autoSelectFirst: true, customFilter: chercher, noDataText: "Aucun résultat" },
     VTextField: champs,
     VCheckbox: { density: "compact", hideDetails: true },
 };
@@ -103,9 +112,15 @@ const defauts = {
                         <div class="formulaire__grille mt-3">
                             <v-checkbox
                                 v-if="reponses.filiere"
-                                v-model="reponses.parfait"
-                                label="Cursus parfait (abeille)"
+                                :model-value="reponses.parfait && parfaitPossible"
+                                :disabled="!parfaitPossible"
+                                :label="
+                                    parfaitPossible
+                                        ? 'Cursus parfait (abeille)'
+                                        : 'Cursus parfait (abeille) : impossible, une année a été refaite ou passée au rattrapage'
+                                "
                                 class="formulaire__large"
+                                @update:model-value="(coche) => (reponses.parfait = !!coche)"
                             />
                             <v-text-field v-model="reponses.initiales" label="Tes initiales" maxlength="4" />
                             <v-select
@@ -121,13 +136,7 @@ const defauts = {
                                     placeholder="STMG"
                                     maxlength="6"
                                 />
-                                <v-text-field
-                                    v-model="reponses.bacAnnee"
-                                    type="number"
-                                    min="1950"
-                                    max="2099"
-                                    label="Année du bac"
-                                />
+                                <v-text-field v-model="reponses.bacAnnee" v-bind="champAnnee" label="Année du bac" />
                                 <v-select
                                     v-model="reponses.bacPlus"
                                     :items="choix({ I: 'Bac international (I)', C: 'Capacitaire (C)' }, 'Aucune')"
@@ -204,13 +213,7 @@ const defauts = {
                                     :items="choix({ avant: 'Avant la principale', apres: 'Après la principale' })"
                                     label="Moment"
                                 />
-                                <v-text-field
-                                    v-model="ville.annee"
-                                    type="number"
-                                    min="1950"
-                                    max="2099"
-                                    label="Année du changement"
-                                />
+                                <v-text-field v-model="ville.annee" v-bind="champAnnee" label="Année du changement" />
                                 <v-btn variant="text" @click="reponses.villes.splice(i, 1)">Retirer cette ville</v-btn>
                             </div>
                             <v-btn
@@ -235,20 +238,8 @@ const defauts = {
                             />
                             <template v-if="asso.nom">
                                 <v-select v-model="asso.role" :items="roles" label="Rôle" class="formulaire__large" />
-                                <v-text-field
-                                    v-model="asso.de"
-                                    type="number"
-                                    min="1950"
-                                    max="2099"
-                                    label="Première année"
-                                />
-                                <v-text-field
-                                    v-model="asso.a"
-                                    type="number"
-                                    min="1950"
-                                    max="2099"
-                                    label="Dernière année"
-                                />
+                                <v-text-field v-model="asso.de" v-bind="champAnnee" label="Première année" />
+                                <v-text-field v-model="asso.a" v-bind="champAnnee" label="Dernière année" />
                             </template>
                             <v-btn variant="text" @click="reponses.assos.splice(i, 1)">Retirer cette association</v-btn>
                         </div>
@@ -373,9 +364,7 @@ const defauts = {
                                 <template v-if="reponses.cousue">
                                     <v-text-field
                                         v-model="reponses.cousueAnnee"
-                                        type="number"
-                                        min="1950"
-                                        max="2099"
+                                        v-bind="champAnnee"
                                         label="En quelle année"
                                     />
                                     <v-text-field

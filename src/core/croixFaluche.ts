@@ -165,7 +165,7 @@ export const ORDRES: Record<string, Ordre> = {
         sens: "Incapables de refuser un câlin",
         port: "Nounours sur ruban arc-en-ciel",
     },
-    charlottes: { nom: "Charlottes", sens: "Refus du potager", port: "Nœud noir" },
+    charlottes: { nom: "Charlottes", sens: "Refus du potager", port: "Nœud noir, pendu à l'arrière" },
 };
 
 export const GRELOTS: Record<string, string> = {

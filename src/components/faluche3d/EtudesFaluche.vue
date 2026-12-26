@@ -3,7 +3,7 @@ import { computed, ref } from "vue";
 import { FOIS_MAX, ordinal, type SuiteEtudes } from "../../core/circulaireFaluche";
 import { ANNEES_MAX, sigleAnnee } from "../../core/cursus";
 import { DRAPEAUX } from "../../core/drapeaux";
-import { FILIERES, RATTACHEMENTS } from "../../core/filieres";
+import { FILIERES, RATTACHEMENTS, SPECIALITES } from "../../core/filieres";
 import type { AutresEtudes, Etudes, SignesAnnee } from "../../core/reponsesFaluche";
 
 /** Études dans une filière : celles du baptême, ou d'autres. */
@@ -30,6 +30,11 @@ function choixFilieres(sante: boolean) {
         .filter(([, f]) => !!f.sante === sante)
         .map(([value, { nom }]) => ({ title: nom, value }));
 }
+const specialites = [
+    { title: "Non affichée", value: "" },
+    ...Object.entries(SPECIALITES).map(([value, nom]) => ({ title: `${nom} (${value})`, value })),
+    { title: "Autre (initiales)", value: "autre" },
+];
 const rattachements = RATTACHEMENTS.map((value) => ({ title: FILIERES[value].nom, value }));
 
 const entrees = computed(() =>
@@ -114,6 +119,16 @@ const anneesSignes = computed(() =>
                 maxlength="5"
                 class="etudes__large"
             />
+            <template v-if="filiere.specialite">
+                <v-select v-model="etudes.specialite" :items="specialites" label="Spécialité" class="etudes__large" />
+                <v-text-field
+                    v-if="etudes.specialite === 'autre'"
+                    v-model="etudes.specialiteInitiales"
+                    label="Initiales de la spécialité"
+                    maxlength="5"
+                    class="etudes__large"
+                />
+            </template>
             <slot />
             <v-select
                 v-if="!filiere.sante && entrees.length > 1"

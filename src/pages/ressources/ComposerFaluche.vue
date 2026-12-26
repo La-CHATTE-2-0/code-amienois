@@ -2,6 +2,7 @@
 import { computed, ref, useTemplateRef } from "vue";
 import { useDisplay } from "vuetify";
 import FalucheComposee3D from "../../components/faluche3d/FalucheComposee3D.vue";
+import FichierFaluche from "../../components/faluche3d/FichierFaluche.vue";
 import FormulaireFaluche from "../../components/faluche3d/FormulaireFaluche.vue";
 import LectureComposee from "../../components/faluche3d/LectureComposee.vue";
 import { composer } from "../../core/compositionFaluche";
@@ -39,6 +40,7 @@ const pieceTouchee = computed({
             Réponds au formulaire : ta faluche se monte en 3D selon le code amiénois, avec le sens de chaque ruban et de
             chaque insigne. Touche une pièce pour savoir où la trouver.
         </p>
+        <FichierFaluche class="my-3" :reponses="reponses" @ouvrir="(lues) => remplacer(lues, reponses)" />
 
         <div class="composer">
             <div class="composer__scene d-print-none">
