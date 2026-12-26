@@ -6,7 +6,11 @@ export interface SignesAnnee {
     equivalence?: boolean;
     perte?: boolean;
     quille?: boolean;
-    sabbatique?: boolean;
+    /** Nombre d'années sabbatiques prises ensuite. */
+    sabbatique?: number;
+    /** Nombre d'années obtenues ensuite par équivalence, et dernière année ainsi validée. */
+    equivalences?: number;
+    niveau?: number;
     /** Pays, si l'année s'est passée à l'étranger. */
     etranger?: string;
 }

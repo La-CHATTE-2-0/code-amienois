@@ -23,7 +23,7 @@ describe("fichiers de la faluche à monter", () => {
         alternance: true,
         equivalence: true,
         quille: true,
-        sabbatique: true,
+        sabbatique: 1,
     };
     const cas: Partial<Reponses>[] = [
         {

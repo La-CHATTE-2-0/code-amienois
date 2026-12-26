@@ -39,7 +39,7 @@ const assos = (nombre: number) =>
     Object.keys(ASSOS)
         .slice(0, nombre)
         .map((nom) => ({ ...associationVierge(), nom, role: "membre", de: 2018, a: 2021 }));
-const signes = { major: true, rattrapage: true, alternance: true, equivalence: true, quille: true, sabbatique: true };
+const signes = { major: true, rattrapage: true, alternance: true, equivalence: true, quille: true, sabbatique: 1 };
 
 const circulairePlein: Partial<Reponses> = {
     ...{

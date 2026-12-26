@@ -284,6 +284,10 @@ interface Contexte {
     prive: boolean | null;
 }
 
+/** Dernière année validée par une équivalence : celle qui la suit, ou celle d'où l'on part si elle n'était pas validée. */
+export const niveauAtteint = (annee: number, { equivalences = 0, niveau = 0 }: SignesAnnee) =>
+    Math.min(ANNEES_MAX, Math.max(annee, Math.min(niveau || Infinity, annee + equivalences)));
+
 /** Étoiles et signes d'une suite d'études, année par année. */
 function composerEtudes(x: SuiteEtudes, contexte: Contexte) {
     const { dire, groupes, liseres } = contexte;
@@ -350,10 +354,12 @@ function composerEtudes(x: SuiteEtudes, contexte: Contexte) {
     }
 
     let lisere: Lisere | undefined;
-    for (let annee = debut; annee <= derniere; annee++) {
+    /** Dernière année validée ou débutée. */
+    let atteinte = debut;
+    for (let annee = debut; annee <= derniere; annee = atteinte + 1) {
         const signes = signesDe(annee);
         const nieme = ordinal(annee);
-        const cycle = annee > debut && f.cycles.find(({ insigne, de }) => insigne && de === annee);
+        const cycle = f.cycles.find(({ insigne, de }) => insigne && de > atteinte && de <= annee);
         if (cycle) {
             poserEmbleme(`embleme${annee}`, `specialite${annee}`);
             const quoi = f.regiment ? `Initiales du régiment : ${regiment}` : f.embleme.nom;
@@ -399,16 +405,9 @@ function composerEtudes(x: SuiteEtudes, contexte: Contexte) {
                 liseres.push(lisere);
             }
         }
-        if (x.diplomes.includes(annee)) {
-            const nom = f.diplomes[annee] && ` (${minuscule(f.diplomes[annee])})`;
-            signe(`diplome${annee}`, "Double_palme", "Double palme", `a eu son diplôme${nom ?? ` en ${nieme} année`}`);
-        }
-        if (signes.sabbatique) {
-            poser(`sabbatique${annee}`, [piece("L_0", 0.5)], { serre: true });
-            dire(`${id}sabbatique${annee}`, "circulaire", "Petit 0", `année sabbatique après la ${nieme} année`);
-        }
+        atteinte = poserSuite(annee);
     }
-    if (x.fin === "cycle" && !x.diplomes.includes(derniere)) {
+    if (x.fin === "cycle" && !x.diplomes.includes(atteinte)) {
         signe("fin", "Simple_palme", "Simple palme", "fin de cycle, sans diplôme");
     }
     if (x.fin === "abandon") {
@@ -437,6 +436,36 @@ function composerEtudes(x: SuiteEtudes, contexte: Contexte) {
             `Liseré ${x.recu ? `en ${nomTissu(x.recu)}` : "marron"}`,
             x.recu ? `concours de santé réussi en LAS, entrée en ${x.recu.nom}` : "concours de santé tenté en LAS",
         );
+    }
+
+    function poserDiplome(annee: number) {
+        if (!x.diplomes.includes(annee)) return;
+        const nom = f.diplomes[annee] ? ` (${minuscule(f.diplomes[annee])})` : ` en ${ordinal(annee)} année`;
+        signe(`diplome${annee}`, "Double_palme", "Double palme", `a eu son diplôme${nom}`);
+    }
+
+    /** Après une année : diplôme, années sabbatiques, puis équivalence. Rend la dernière année validée. */
+    function poserSuite(annee: number): number {
+        const { sabbatique = 0, equivalences = 0 } = signesDe(annee);
+        const niveau = equivalences ? niveauAtteint(annee, signesDe(annee)) : annee;
+        // Une équivalence peut aussi valider l'année d'où l'on part : le diplôme vient alors après
+        if (!equivalences || niveau > annee) poserDiplome(annee);
+        if (sabbatique) {
+            poser(`sabbatique${annee}`, Array(sabbatique).fill(piece("L_0", 0.5)), { serre: true });
+            const [quoi, combien] =
+                sabbatique > 1
+                    ? [`${sabbatique} petits 0`, `${sabbatique} années sabbatiques`]
+                    : ["Petit 0", "année sabbatique"];
+            dire(`${id}sabbatique${annee}`, "circulaire", quoi, `${combien} après la ${ordinal(annee)} année`);
+        }
+        if (!equivalences) return annee;
+        poser(`equivalence${annee}`, Array(equivalences).fill(piece("L_E", 0.5)), { serre: true });
+        const [quoi, ans] = equivalences > 1 ? [`${equivalences} petits E`, "ans"] : ["Petit E", "an"];
+        dire(`${id}equivalence${annee}`, "circulaire", quoi, `équivalence de ${equivalences} ${ans}`);
+        for (let passee = annee + 1; passee < niveau; passee++) poserDiplome(passee);
+        if (niveau > annee) return poserSuite(niveau);
+        poserDiplome(annee);
+        return annee;
     }
 
     /** Lecture d'une étoile et de ce qui l'accompagne. */
