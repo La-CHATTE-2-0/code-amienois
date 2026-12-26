@@ -79,6 +79,14 @@ describe("fichier d'une faluche", () => {
         });
     });
 
+    it("les années sabbatiques se comptent, même dans un ancien fichier", () => {
+        const lue = (signes: object) => lireFaluche(fichier({ signes: { 1: signes } }));
+        expect(lue({ sabbatique: true }).reponses.signes).toEqual({ 1: { sabbatique: 1 } });
+        const signes = { sabbatique: 2, equivalences: 3, niveau: 3 };
+        expect(lue(signes)).toMatchObject({ reponses: { signes: { 1: signes } }, incomplet: false });
+        expect(lue({ equivalences: 99 }).incomplet).toBe(true);
+    });
+
     it("ce qui n'est pas un choix du formulaire est laissé de côté", () => {
         const { reponses, incomplet } = lireFaluche(
             fichier({

@@ -25,7 +25,7 @@ const appuyer = (wrapper: VueWrapper, texte: string) =>
         .find((bouton) => bouton.text() === texte)!
         .trigger("click");
 
-describe("page « Faluche designer »", () => {
+describe("page « Faluche Designer »", () => {
     // happy-dom n'a pas WebGL : la page se comporte comme sur un appareil sans 3D
     it("sans 3D, la lecture suit quand même le formulaire", async () => {
         const { wrapper } = await mountWithRouter(ComposerFaluche);

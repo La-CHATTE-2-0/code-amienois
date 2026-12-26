@@ -168,7 +168,7 @@ describe("circulaire d'une seule filière", () => {
             signes: {
                 1: { alternance: true, etranger: "Italie" },
                 2: { rattrapage: true, perte: true },
-                3: { major: true, sabbatique: true },
+                3: { major: true, sabbatique: 1 },
                 4: { equivalence: true },
                 5: { quille: true },
             },
@@ -180,6 +180,29 @@ describe("circulaire d'une seule filière", () => {
         const { annee1, annee2, annee2r, annee5 } = Object.fromEntries(circulaire.groupes.map((g) => [g.cle, g]));
         expect(annee1.sous).toMatchObject([{ piece: "L_A" }, { drapeau: "Italie" }]);
         expect([annee2.noir, annee2r.noir, annee5.quille]).toEqual([true, undefined, true]);
+    });
+
+    it("plusieurs années sabbatiques et d'équivalence, puis le diplôme", () => {
+        // L1 redoublée, année sabbatique, équivalence de trois ans, licence
+        const etudes = (r: Partial<Reponses> = {}) =>
+            vierge({
+                filiere: "sciences",
+                annee: 1,
+                fois: { 1: 2 },
+                diplomes: [3],
+                signes: { 1: { sabbatique: 1, equivalences: 3, niveau: 3 } },
+                ...r,
+            });
+        const debut = ["Palmes_sciences", "Etoile", "Etoile*", "L_0", "L_E", "L_E", "L_E", "Double_palme"];
+        expect(pieces(etudes())).toEqual(debut);
+        // La suite reprend à l'année d'après : ici le master, avec son emblème
+        expect(pieces(etudes({ annee: 5 }))).toEqual([...debut, "Palmes_sciences", "Etoile", "Etoile"]);
+        // Encore deux années sabbatiques une fois l'équivalence obtenue
+        const encore = { 1: { equivalences: 2, niveau: 3 }, 3: { sabbatique: 2 } };
+        expect(pieces(etudes({ annee: 4, signes: encore }))).toEqual([
+            ...["Palmes_sciences", "Etoile", "Etoile*", "L_E", "L_E", "Double_palme", "L_0", "L_0"],
+            ...["Palmes_sciences", "Etoile"],
+        ]);
     });
 
     it("les initiales de la spécialité sont dans chaque emblème de sciences", () => {

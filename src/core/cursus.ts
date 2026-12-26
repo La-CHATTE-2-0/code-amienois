@@ -1,5 +1,7 @@
 /** Une année au-delà de la durée habituelle reste possible : personne n'est bloqué. */
 export const ANNEES_MAX = 15;
+/** Années sabbatiques ou d'équivalence à la suite. */
+export const SUITE_MAX = 5;
 
 export interface Cycle {
     nom: string;

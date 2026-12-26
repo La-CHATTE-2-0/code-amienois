@@ -2,7 +2,7 @@ import { ASSOS, ASSOS_MAX, ELUS, ROLES_ASSO } from "./associationsFaluche";
 import { BACS, capitales, FOIS_MAX, lireAnnee, SURNOM_MAX } from "./circulaireFaluche";
 import { VILLES_PLUS } from "./compositionFaluche";
 import { BOURREAUX, CROIX, GRELOTS, ORDRES, ROLES_ACTIFS } from "./croixFaluche";
-import { ANNEES_MAX } from "./cursus";
+import { ANNEES_MAX, SUITE_MAX } from "./cursus";
 import { DRAPEAUX } from "./drapeaux";
 import { abreger, developper } from "./ecritureCourte";
 import { FILIERES, RATTACHEMENTS, SPECIALITES } from "./filieres";
@@ -123,7 +123,11 @@ const signes = objet<SignesAnnee>(() => ({}), {
     equivalence: oui,
     perte: oui,
     quille: oui,
-    sabbatique: oui,
+    // Les premiers fichiers disaient seulement s'il y en avait une
+    sabbatique: (valeur, ignorer) =>
+        entier(0, SUITE_MAX)(typeof valeur === "boolean" ? Number(valeur) : valeur, ignorer),
+    equivalences: entier(0, SUITE_MAX),
+    niveau: entier(1, ANNEES_MAX),
     etranger: cleDe(DRAPEAUX),
 });
 
