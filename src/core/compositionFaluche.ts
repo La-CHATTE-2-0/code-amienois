@@ -317,7 +317,7 @@ function composerOfficiels(r: Reponses, dire: Dire) {
         const annee = anneeCousue ? deuxChiffres(anneeCousue) : "";
         const nombre = Math.min(9, +r.cousueNombre || 1);
         const exposant = nombre > 1 ? String(nombre) : "";
-        poser("ciseaux", "Ciseaux", { indice: annee, exposant, ruban: r.cousueBizut ? C.bleuMoivre : undefined });
+        poser("ciseaux", "Ciseaux", { indice: annee, exposant, ruban: r.cousueBizut ? C.bleuVif : undefined });
         dire(
             "ciseaux",
             "velours",
