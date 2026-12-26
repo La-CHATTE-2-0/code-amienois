@@ -1,8 +1,8 @@
 import { ImageLoader } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Ecussons } from "../../src/components/faluche3d/ecussons";
-import type { Matieres } from "../../src/components/faluche3d/matieres";
-import { dessiner } from "../../src/components/faluche3d/motifs";
+import { Ecussons } from "../../src/components/faluche3d/workshop/ecussons";
+import type { Matieres } from "../../src/components/faluche3d/workshop/matieres";
+import { dessiner } from "../../src/components/faluche3d/workshop/motifs";
 
 describe("écussons de la faluche à monter", () => {
     const matieres = { ecusson: () => ({}) } as unknown as Matieres;

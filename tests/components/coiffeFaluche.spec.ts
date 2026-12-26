@@ -1,6 +1,6 @@
 import { BufferGeometry, Float32BufferAttribute, Matrix4, Mesh, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { Coiffe } from "../../src/components/faluche3d/coiffe";
+import { Coiffe } from "../../src/components/faluche3d/surface/coiffe";
 
 /** Dôme de 13 cm de rayon qui se referme un peu en bas, comme le velours, avec le patron dans sa texture. */
 function dome() {

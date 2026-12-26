@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { fichierPiece } from "../../src/components/faluche3d/bibliotheque";
-import { ecussonsDe, piecesDe } from "../../src/components/faluche3d/montage";
-import { ranger } from "../../src/components/faluche3d/rangement";
+import { fichierPiece } from "../../src/components/faluche3d/workshop/bibliotheque";
+import { ecussonsDe, piecesDe } from "../../src/components/faluche3d/assembly/requis";
+import { ranger } from "../../src/components/faluche3d/assembly/rangement";
 import { BROCHES, ELUS } from "../../src/core/associationsFaluche";
 import { BACS } from "../../src/core/circulaireFaluche";
 import { composer } from "../../src/core/compositionFaluche";
