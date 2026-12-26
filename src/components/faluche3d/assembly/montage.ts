@@ -13,6 +13,8 @@ export interface Ajustements {
     /** Échelle des insignes du velours et du circulaire. */
     velours: number;
     circulaire: number;
+    /** Le tour est plein : la suite du circulaire pend. */
+    deborde: boolean;
     /** Insignes du velours sans place. */
     absents: string[];
 }
@@ -35,5 +37,7 @@ export function monter(composition: Composition, outils: Outils): Montage {
     const { velours, absents } = poserOfficiels(etabli, composition, [...rubansDroits, ...ecussonsDroits]);
     pendreAuTour(etabli, composition, { pendus: placement.pendus, insignes });
     pendreOrdres(etabli, composition.ordres, gaucheElu);
-    return { pieces: etabli.pieces, ajustements: { velours, circulaire: placement.echelle, absents } };
+    const { echelle, bout } = placement;
+    const circulaire = Math.min(echelle, bout?.echelle ?? 1);
+    return { pieces: etabli.pieces, ajustements: { velours, circulaire, deborde: !!bout, absents } };
 }

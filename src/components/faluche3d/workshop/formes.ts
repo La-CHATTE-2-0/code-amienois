@@ -27,8 +27,19 @@ import { quadrillage, surface } from "../surface/maillage";
 const onduler = (x: number, y: number) =>
     0.0013 + 0.00035 * Math.sin(y * 90 + 0.4) + 0.0002 * Math.sin(x * 140 + y * 55);
 
-/** Pan de ruban qui pend, entre deux bords et deux hauteurs. pointe : hauteur de la pointe du bas. */
-export function rubanPendant(gauche: number, droite: number, haut: number, bas: number, dessus = 0, pointe = 0) {
+/**
+ * Pan de ruban qui pend, entre deux bords et deux hauteurs. pointe : hauteur de la pointe du bas.
+ * pli : le haut est plié de biais, en descendant depuis cette abscisse.
+ */
+export function rubanPendant(
+    gauche: number,
+    droite: number,
+    haut: number,
+    bas: number,
+    dessus = 0,
+    pointe = 0,
+    pli?: number,
+) {
     const colonnes = 9;
     const lignes = Math.max(4, Math.round((haut - bas) * 500)) + 1;
     const demi = Math.max(Math.abs(gauche), Math.abs(droite));
@@ -37,7 +48,11 @@ export function rubanPendant(gauche: number, droite: number, haut: number, bas: 
     for (let i = 0; i < lignes; i++) {
         for (let j = 0; j < colonnes; j++) {
             const x = MathUtils.lerp(gauche, droite, j / (colonnes - 1));
-            const y = MathUtils.lerp(haut, bas + (pointe * Math.abs(x)) / demi, i / (lignes - 1));
+            const y = MathUtils.lerp(
+                haut - (pli === undefined ? 0 : x - pli),
+                bas + (pointe * Math.abs(x)) / demi,
+                i / (lignes - 1),
+            );
             positions.push(x, y, onduler(x, y) + dessus);
             uv.push(x * 20, y * 20);
         }

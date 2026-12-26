@@ -60,6 +60,21 @@ const CAS: Record<string, Partial<Reponses>> = {
             annee: 2,
         })),
     },
+    "circulaire plein": {
+        ...{
+            filiere: "sciences",
+            annee: 8,
+            surnom: "Le Maraicheh",
+            diplomes: [3, 5, 8],
+            fois: { 2: 3, 4: 2 },
+            las: [1, 2],
+        },
+        parcours: [
+            { ...autresEtudesVierges(), quand: "apres", filiere: "droit", annee: 5, prive: true },
+            { ...autresEtudesVierges(), quand: "apres", filiere: "medecine", annee: 4 },
+            { ...autresEtudesVierges(), quand: "double", filiere: "arts", annee: 2 },
+        ],
+    },
     "plusieurs villes": {
         villes: [
             { nom: "Lille", quand: "avant", annee: 2015 },
@@ -107,6 +122,50 @@ describe("montage d'une faluche avec les vrais modèles", () => {
         // Un ordre sans place sur le velours garde ce qui pend à l'arrière
         const insignes = pleine.ajustements.absents.filter((cle) => cle.startsWith("ins_"));
         expect(insignes.filter((cle) => pleine.pieces.has(cle))).toEqual([]);
+    });
+
+    it("circulaire plein : la suite pend au bout, dans l'ordre de lecture", async () => {
+        expect((await montage({})).ajustements.deborde).toBe(false);
+        const { composition, pieces, ajustements } = await montage(CAS["circulaire plein"]);
+        expect(ajustements.deborde).toBe(true);
+        const hauteurs = composition.circulaire.groupes.map(
+            ({ cle }) => new Box3().setFromObject(pieces.get(cle)!.groupe).getCenter(new Vector3()).z,
+        );
+        const premier = hauteurs.findIndex((z) => z < 0);
+        expect(premier).toBeGreaterThan(composition.circulaire.groupes.findIndex(({ cle }) => cle === "embleme"));
+        const pendus = hauteurs.slice(premier);
+        expect(pendus.length).toBeGreaterThan(1);
+        expect(pendus).toEqual([...pendus].sort((a, b) => b - a));
+    });
+
+    it("chaque filière de plus allonge le même bout, sans passer sous le socle", async () => {
+        const suites = (["droit", "medecine", "staps"] as const).map((filiere) => ({
+            ...autresEtudesVierges(),
+            ...{ quand: "apres" as const, filiere, annee: 5 },
+        }));
+        const bouts = [];
+        for (const nombre of [1, 2, 3]) {
+            const { composition, pieces } = await montage({
+                ...{ filiere: "sciences", annee: 8, surnom: "Le Maraicheh", diplomes: [3, 5, 8] },
+                parcours: suites.slice(0, nombre),
+            });
+            const { cle } = composition.circulaire.sections[nombre];
+            const { phi, groupe } = pieces.get(cle)!;
+            bouts.push({ phi, bas: new Box3().setFromObject(groupe).min.z });
+        }
+        expect(bouts[1].bas).toBeLessThan(bouts[0].bas);
+        expect(bouts[2].bas).toBeLessThanOrEqual(bouts[1].bas + 0.001);
+        expect(bouts[2].bas).toBeGreaterThan(-0.236);
+        expect(bouts[2].phi).toBeCloseTo(bouts[1].phi!, 0);
+    });
+
+    it("la croix d'un ancien reste à droite, même avec un surnom", async () => {
+        const { pieces } = await montage({
+            ...{ filiere: "iut", annee: 3, surnom: "Le Maraicheh" },
+            ...{ retraite: "gc", retraiteRuban: "droit" },
+        });
+        const phi = pieces.get("retraite")!.phi!;
+        expect(Math.abs(((phi + 180) % 360) - 180)).toBeLessThan(50);
     });
 
     it("chaque exemplaire d'un insigne a sa place, sans toucher les autres", async () => {

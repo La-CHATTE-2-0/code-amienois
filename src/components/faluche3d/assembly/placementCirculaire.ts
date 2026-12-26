@@ -1,22 +1,44 @@
+import { MathUtils } from "three";
 import type { Composition } from "../../../core/compositionFaluche";
 import type { DrapeauCirculaire, GroupeCirculaire, PieceCirculaire } from "../../../core/circulaireFaluche";
 import type { Fabrique } from "../workshop/fabrique";
-import type { TourDeTete } from "../surface/tourDeTete";
+import { BAS, HAUT, type TourDeTete } from "../surface/tourDeTete";
 
 export type PieceDuTour = PieceCirculaire | DrapeauCirculaire;
 
-/** Groupe d'insignes placé sur le tour de tête. */
-export interface GroupePlace {
+interface GroupeMesure {
     groupe: GroupeCirculaire;
     /** Insignes à hauteur normale, puis petits chiffres du bas. */
     corps: PieceCirculaire[];
     bas: PieceCirculaire[];
-    /** Distance depuis le départ et largeur, en mètres. */
-    debut: number;
+    /** En mètres, avec le ruban cousu dessous, puis sans lui. */
     largeur: number;
+    contenu: number;
+}
+
+/** Groupe d'insignes placé sur le tour de tête. */
+export interface GroupePlace extends GroupeMesure {
+    /** Distance depuis le départ, en mètres. */
+    debut: number;
     /** Angles du début et de la fin. */
     de: number;
     a: number;
+}
+
+/** Groupe d'insignes placé sur le bout qui pend. */
+export interface GroupePendu extends GroupeMesure {
+    /** Haut et bas de sa rangée, sous le bord supérieur du circulaire. */
+    haut: number;
+    fond: number;
+    echelle: number;
+}
+
+/** Bout du circulaire qui pend quand le tour est plein : le ruban y est plié vers le bas. */
+export interface BoutPendant {
+    phi: number;
+    /** Réduction des insignes quand le bout touche presque le sol. */
+    echelle: number;
+    groupes: GroupePendu[];
 }
 
 export interface PlacementCirculaire {
@@ -27,6 +49,7 @@ export interface PlacementCirculaire {
     depart: number;
     /** Angle de chaque ruban pendu : croix, bourreau, évêque. */
     pendus: Map<string, number>;
+    bout: BoutPendant | null;
 }
 
 interface Pendu {
@@ -46,6 +69,11 @@ interface Pendu {
 export const RAYON_TOUR = 0.097;
 /** Écart entre deux insignes d'un même groupe. */
 export const ECART = 0.0024;
+export const LARGEUR_RUBAN = HAUT - BAS;
+/** Écarts les plus serrés avant de faire pendre la suite, par rapport aux écarts normaux. */
+const SERRE_MIN = 0.35;
+/** Bout qui pend : écart avec le dernier insigne, vide gardé ensuite pour la sécu, longueur sous le bandeau. */
+const BOUT = { ecart: 0.003, secu: 0.02, longueur: 0.235 };
 /** Espace entre deux mots, pour des lettres de taille 1. */
 const ESPACE = 0.01;
 /** Croix portée à gauche en activité, à droite à la retraite. */
@@ -64,6 +92,29 @@ export const largeurDe = (pieces: PieceDuTour[], fabrique: Fabrique) =>
     somme(pieces.map((piece) => videAvant(piece) + fabrique.mesurer(piece).largeur)) +
     Math.max(0, pieces.length - 1) * ECART;
 
+/** Demi-largeur d'un ruban qui pend, en degrés, avec une marge. */
+const demiAngle = (largeur: number) => (((largeur / 2 + 0.002) / RAYON_TOUR) * 180) / Math.PI;
+const DEMI_BOUT = demiAngle(LARGEUR_RUBAN);
+
+/** Range des groupes l'un sous l'autre, sous le pli du ruban. Trop nombreux, ils rétrécissent pour tenir au-dessus du sol. */
+function suspendreGroupes(groupes: GroupeMesure[], fabrique: Fabrique): Omit<BoutPendant, "phi"> {
+    const rangees = groupes.map((mesure) => {
+        const { groupe, corps, bas, contenu } = mesure;
+        const largeur = Math.min(1, (LARGEUR_RUBAN - 0.003) / contenu);
+        const entier = groupe.sous || groupe.moivre || groupe.noir || groupe.quille || bas.length;
+        const hauteurs = corps.map((piece) => fabrique.mesurer(piece).hauteur * largeur);
+        return { mesure, largeur, hauteur: entier ? LARGEUR_RUBAN : Math.max(...hauteurs) + 0.005 };
+    });
+    const echelle = Math.min(1, BOUT.longueur / somme(rangees.map(({ hauteur }) => hauteur)));
+    let fond = LARGEUR_RUBAN;
+    const pendus = rangees.map(({ mesure, largeur, hauteur }) => {
+        const haut = fond;
+        fond += hauteur * echelle;
+        return { ...mesure, echelle: largeur * echelle, haut, fond };
+    });
+    return { echelle, groupes: pendus };
+}
+
 function rubansPendus({ croix, retraite, pendus }: Composition): Pendu[] {
     return [false, true].flatMap((droite) => {
         const portee = droite ? retraite : croix;
@@ -73,7 +124,7 @@ function rubansPendus({ croix, retraite, pendus }: Composition): Pendu[] {
         ];
         return rubans.map(({ cle, largeur }, i) => {
             const but = droite ? PHI_RETRAITE - i * 36 : PHI_ACTIF + i * 36;
-            const demi = (((largeur / 2 + 0.002) / RAYON_TOUR) * 180) / Math.PI;
+            const demi = demiAngle(largeur);
             return { cle, but, phi: but, largeur, demi, droite };
         });
     });
@@ -88,15 +139,15 @@ export function placerCirculaire(composition: Composition, fabrique: Fabrique, t
     const groupes = composition.circulaire.groupes.map((groupe) => {
         const corps = groupe.pieces.filter((piece) => !piece.bas);
         const bas = groupe.pieces.filter((piece) => piece.bas);
-        const largeur = Math.max(
-            groupe.moivre ? 0.03 : groupe.noir ? 0.022 : 0,
+        const contenu = Math.max(
             groupe.sous ? largeurDe(groupe.sous, fabrique) : 0,
             largeurDe(corps, fabrique) + (bas.length ? largeurDe(bas, fabrique) + ECART : 0),
         );
-        return { groupe, corps, bas, largeur };
+        const largeur = Math.max(groupe.moivre ? 0.03 : groupe.noir ? 0.022 : 0, contenu);
+        return { groupe, corps, bas, largeur, contenu };
     });
-    const total = somme(groupes.map((g) => g.largeur));
     const rangFront = groupes.findIndex(({ groupe }) => groupe.cle === front);
+    const pendus = rubansPendus(composition);
 
     /** Écarts imposés pour laisser passer un ruban pendu. */
     const trous = new Map<number, number>();
@@ -104,6 +155,8 @@ export function placerCirculaire(composition: Composition, fabrique: Fabrique, t
         if (!i) return 0;
         return groupes[i].groupe.serre && groupes[i - 1].groupe.serre ? 0.009 : 0.015;
     };
+    /** Nombre de groupes sur le tour. Les suivants pendent. */
+    let portes = groupes.length;
     let serre = 1;
     let echelle = 1;
     let depart = 0;
@@ -112,14 +165,28 @@ export function placerCirculaire(composition: Composition, fabrique: Fabrique, t
     const longueurAvant = (fin: number) =>
         somme(groupes.slice(0, fin).map(({ largeur }, i) => ecart(i) + largeur * echelle));
 
-    const regler = () => {
-        const place = tour.longueur * 0.93 - somme(trous.values());
-        const vides = somme(groupes.map((_, i) => (trous.has(i) ? 0 : ecartNormal(i))));
+    const ajuster = () => {
+        const surTour = groupes.slice(0, portes);
+        const total = somme(surTour.map((g) => g.largeur));
+        const libre =
+            portes < groupes.length ? tour.longueur - BOUT.ecart - LARGEUR_RUBAN - BOUT.secu : tour.longueur * 0.93;
+        const place = libre - somme(trous.values());
+        const vides = somme(surTour.map((_, i) => (trous.has(i) ? 0 : ecartNormal(i))));
         serre = Math.min(1, (place - total) / Math.max(vides, 1e-6));
         echelle = total > place ? place / total : 1;
+    };
+    const regler = () => {
+        ajuster();
+        while (serre < SERRE_MIN && portes > Math.max(1, rangFront + 1)) {
+            portes--;
+            // Le ruban pendu qui se glissait là cherche une autre place
+            for (const x of pendus) if (x.trou === portes) x.trou = undefined;
+            trous.delete(portes);
+            ajuster();
+        }
 
         let avantFront: number;
-        if (!front) avantFront = longueurAvant(groupes.length) / 2;
+        if (!front) avantFront = longueurAvant(portes) / 2;
         else if (rangFront < 0) {
             // Pas encore d'emblème : initiales et bac gardent leur place, avant le milieu du front
             const annee = groupes.findIndex(({ groupe }) => groupe.cle.includes("annee"));
@@ -128,15 +195,23 @@ export function placerCirculaire(composition: Composition, fabrique: Fabrique, t
         depart = tour.avancer(FRONT, -avantFront);
     };
     const placer = (): GroupePlace[] =>
-        groupes.map((g, i) => {
+        groupes.slice(0, portes).map((g, i) => {
             const debut = longueurAvant(i) + ecart(i);
             const [de, a] = [debut, debut + g.largeur * echelle].map((s) => tour.avancer(depart, s));
             return { ...g, debut, de, a };
         });
 
+    /** Le bout pend juste après le dernier insigne. */
+    const placerBout = (): BoutPendant | null =>
+        portes < groupes.length
+            ? {
+                  phi: tour.avancer(depart, longueurAvant(portes) + BOUT.ecart + LARGEUR_RUBAN / 2),
+                  ...suspendreGroupes(groupes.slice(portes), fabrique),
+              }
+            : null;
+
     regler();
     const premiers = placer();
-    const pendus = rubansPendus(composition);
     const milieu = (places: GroupePlace[], i: number) => (places[i - 1].a + places[i].de) / 2;
     const touche = ([de, a]: number[], phi: number, demi: number) =>
         [-360, 0, 360].some((t) => a + t > phi - demi && de + t < phi + demi);
@@ -145,6 +220,7 @@ export function placerCirculaire(composition: Composition, fabrique: Fabrique, t
     /** Pose les rubans pendus sur du ruban nu. Rend le premier qui n'a pas de place. */
     const suspendre = (): Pendu | undefined => {
         const places = placer();
+        const bout = placerBout();
         for (const x of pendus) if (x.trou) x.phi = milieu(places, x.trou);
         for (const [rang, x] of pendus.entries()) {
             if (x.trou || x.force) continue;
@@ -152,6 +228,7 @@ export function placerCirculaire(composition: Composition, fabrique: Fabrique, t
             const pris = [
                 ...places.map(({ de, a }) => [de, a]),
                 ...autres.map((y) => [y.phi - y.demi, y.phi + y.demi]),
+                ...(bout ? [[bout.phi - DEMI_BOUT, bout.phi + DEMI_BOUT]] : []),
             ];
             const phi = [...essais, ...(x.droite ? [-24, -28, -32, -36, -40] : [])]
                 .map((decalage) => x.but + decalage)
@@ -165,8 +242,9 @@ export function placerCirculaire(composition: Composition, fabrique: Fabrique, t
         if (!coince) break;
         // Écarte les deux insignes les plus proches de sa place : avant le front à droite, après à gauche
         const apresFront = Math.max(1, rangFront + 1);
-        const [debut, fin] = coince.droite ? [1, apresFront] : [apresFront, groupes.length];
-        const loin = (i: number) => Math.abs(milieu(premiers, i) - coince.but);
+        const [debut, fin] = coince.droite ? [1, apresFront] : [apresFront, portes];
+        const loin = (i: number) =>
+            Math.abs(MathUtils.euclideanModulo(milieu(premiers, i) - coince.but + 180, 360) - 180);
         for (let i = debut; i < fin; i++) {
             if (!trous.has(i) && (!coince.trou || loin(i) < loin(coince.trou))) coince.trou = i;
         }
@@ -175,5 +253,11 @@ export function placerCirculaire(composition: Composition, fabrique: Fabrique, t
             regler();
         } else coince.force = true;
     }
-    return { groupes: placer(), echelle, depart, pendus: new Map(pendus.map(({ cle, phi }) => [cle, phi])) };
+    return {
+        groupes: placer(),
+        echelle,
+        depart,
+        pendus: new Map(pendus.map(({ cle, phi }) => [cle, phi])),
+        bout: placerBout(),
+    };
 }
