@@ -6,7 +6,7 @@ import { maillesDe } from "../rendering/mailles";
 import { axesArriere } from "../surface/boutLibre";
 import type { Coiffe } from "../surface/coiffe";
 import type { Poses } from "../surface/patron";
-import type { Etabli } from "./etabli";
+import { type Etabli, LONGUEUR_ARRIERE } from "./etabli";
 
 /** Longueur des cordelettes des Buffalos et du Grelot. */
 const CORDES = { buffalo: 0.135, grelot: 0.2 };
@@ -37,6 +37,7 @@ export function pendreOrdres(etabli: Etabli, ordres: OrdrePorte[], gaucheElu: nu
             maille.userData.jetable = true;
         }
         etabli.poser(cle, pan, bordArriere(etabli.coiffe, x));
+        etabli.suspendre(cle, { cadre: new Matrix4(), longueur: LONGUEUR_ARRIERE }, ...pan.children);
         etabli.piece(cle).phi ??= phi;
     };
     for (const { cle, sorte, cordes, grelots } of ordres) {
@@ -44,7 +45,7 @@ export function pendreOrdres(etabli: Etabli, ordres: OrdrePorte[], gaucheElu: nu
             const bouteille = mignonnette(matieres.metal("or", false));
             bouteille.position.set(0, -CORDES.buffalo, 0.002);
             const tresse = cordelettes(satins(["#0a3a24", "#c79a4b", COULEURS.argent]), CORDES.buffalo);
-            pendre(cle, 7, 275, new Group().add(tresse, bouteille));
+            pendre(cle, 7, 275, tresse.add(bouteille));
         }
         if (sorte === "charlottes") {
             const { objet, largeur } = fabrique.enLargeur("Noeud", 0.045, "noeud");

@@ -1,9 +1,7 @@
 import { MathUtils, type Mesh } from "three";
-import { Balancement, Ressort, type RubanLibre } from "./balancement";
+import { PAS, Ressort } from "../rendering/ressort";
+import { Balancement, type RubanLibre } from "./balancement";
 import type { Piece } from "./pieces";
-
-/** Pas de calcul fixe, en secondes : le tissu reste stable quand l'affichage ralentit. */
-const PAS = 1 / 120;
 
 /** Rubans qui pendent sous le circulaire, avec leur croix. */
 const RUBANS_LIBRES: Record<string, RubanLibre> = {

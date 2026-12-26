@@ -53,6 +53,21 @@ function lire({ scene }: GLTF): Modele {
     return { morceaux, taille: boite.getSize(new Vector3()), centre: boite.getCenter(new Vector3()) };
 }
 
+/** Hauteur où la croix se balance sous sa barre, que tient le ruban, mesurée sur son modèle. */
+export const ATTACHE_CROIX = -0.0929;
+
+/** Partie d'un modèle au-dessus, ou au-dessous, de cette hauteur. */
+function couper({ morceaux, ...mesures }: Modele, hauteur: number, dessus: boolean): Modele {
+    const garder = ({ geometrie, matiere }: Morceau): Morceau => {
+        const { position } = geometrie.attributes;
+        const faces = Array.from(geometrie.index!.array);
+        const milieu = (i: number) => [0, 1, 2].reduce((s, k) => s + position.getY(faces[i - (i % 3) + k]) / 3, 0);
+        const gardees = faces.filter((_, i) => milieu(i) > hauteur === dessus);
+        return { geometrie: geometrie.clone().setIndex(gardees), matiere };
+    };
+    return { morceaux: morceaux.map(garder), ...mesures };
+}
+
 /** Insignes chargés seulement quand la faluche en a besoin. Un insigne répété partage un seul maillage. */
 export class Bibliotheque {
     private readonly modeles = new Map<string, Modele>();
@@ -70,7 +85,9 @@ export class Bibliotheque {
         if (!this.demandes.has(piece)) {
             const demande = this.chargerFichier(fichierPiece(piece))
                 .then((fichier) => {
-                    this.modeles.set(piece, lire(fichier));
+                    const modele = lire(fichier);
+                    this.modeles.set(piece, piece === "Croix" ? couper(modele, ATTACHE_CROIX, false) : modele);
+                    if (piece === "Croix") this.modeles.set("Croix_barre", couper(modele, ATTACHE_CROIX, true));
                     this.manquants.delete(piece);
                 })
                 .catch(() => {

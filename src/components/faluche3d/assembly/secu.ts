@@ -14,7 +14,7 @@ import {
 } from "three";
 import { ARTICLE_SECU, type Secu } from "../../../core/secuFaluche";
 import { BAS } from "../surface/tourDeTete";
-import type { Etabli } from "./etabli";
+import { type Etabli, LONGUEUR_ARRIERE } from "./etabli";
 
 // En mètres : y = haut, z = vers l'arrière, depuis le bord bas du bandeau
 
@@ -158,11 +158,6 @@ export function pendreSecu(etabli: Etabli, { attache, fermeture }: Secu, phi: nu
         pan.add(bande);
         fermee.position.set(0, bas + epaisseur + boucle.fil - boucle.long, bande.position.z);
     }
-    pan.add(fermee);
-
-    const pendu = new Group();
-    const { x, y, z } = fermee.position;
-    pendu.position.set(x, y - boucle.long, z);
     const pas = 2 * (MAILLON.long - MAILLON.fil);
     const { attache: nombre } = MAILLONS;
     const premier = boucle.fil + MAILLON.fil - MAILLON.long;
@@ -174,9 +169,13 @@ export function pendreSecu(etabli: Etabli, { attache, fermeture }: Secu, phi: nu
     const bout = premier - (nombre - 0.5) * pas + MAILLON.fil + boucle.fil - 0.002;
     jonction.position.y = bout - boucle.long;
     const depart = bout - 2 * boucle.long + boucle.fil + MAILLON.fil;
-    pendu.add(chainer([...suite, ...boucleDeChaine(depart, MAILLONS.boucle)], acier), jonction);
-    pan.add(pendu);
+    const chaine = chainer([...suite, ...boucleDeChaine(depart, MAILLONS.boucle)], acier);
+    const { x, y, z } = fermee.position;
+    for (const objet of [chaine, jonction]) objet.position.add(new Vector3(x, y - boucle.long, z));
+    pan.add(fermee, chaine, jonction);
     jetables(pan).applyMatrix4(etabli.tour.placer(phi, 0, 0));
+    const accroche = { cadre: new Matrix4().makeTranslation(0, BAS, 0), longueur: LONGUEUR_ARRIERE };
+    etabli.suspendre("secu", accroche, fermee, chaine, jonction);
     const piece = etabli.piece("secu");
     piece.groupe.add(pan);
     piece.phi = phi;

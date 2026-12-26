@@ -1,8 +1,9 @@
-import { BoxGeometry, Group } from "three";
+import { BoxGeometry, Group, Matrix4 } from "three";
 import { articleRuban } from "../../../core/boutiques";
 import type { Composition, RubanAsso } from "../../../core/compositionFaluche";
 import { COULEURS } from "../../../core/couleursFaluche";
-import type { Etabli } from "./etabli";
+import { COINS, PAS } from "../surface/boutLibre";
+import { type Etabli, LONGUEUR_ARRIERE } from "./etabli";
 
 /** Place d'un ruban d'association. */
 interface PlaceAsso {
@@ -94,10 +95,19 @@ function coudreElu(
         traverse: true,
         libre: longueur * finesse + 0.008,
     });
-    etabli.coudre("elu", fabrique.ruban(geometrie, COULEURS.jaune));
+    const ruban = fabrique.ruban(geometrie, COULEURS.jaune);
+    etabli.coudre("elu", ruban);
     const insignes = new Group().add(...fabrique.empiler(objets, 0.004, { haut: longueur - 0.004 }, 0.0008));
     insignes.scale.setScalar(finesse);
     etabli.poser("elu", insignes, bout!);
+    // Le bout se balance un peu sous le bord du velours, avec ses insignes
+    const bord = new Matrix4().makeTranslation(0, longueur * finesse, 0);
+    const taille = new Matrix4().makeScale(1 / finesse, 1 / finesse, 1 / finesse);
+    const debut = geometrie.attributes.position.count - COINS * Math.round((longueur * finesse * 100) / PAS);
+    etabli.piece("elu").pendants.push(
+        { cadre: taille.multiply(bord), longueur: LONGUEUR_ARRIERE, objets: [...insignes.children] },
+        { cadre: bord, longueur: LONGUEUR_ARRIERE, objets: [ruban], bout: { debut, support: insignes.parent! } },
+    );
     etabli.piece("elu").phi = 270;
 }
 

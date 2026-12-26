@@ -10,6 +10,7 @@ import {
     Vector3,
     Vector4,
 } from "three";
+import { Ressort } from "../rendering/ressort";
 
 /** Ruban qui pend : point d'accroche et longueur jusqu'à la croix, en mètres. */
 export interface RubanLibre {
@@ -18,23 +19,6 @@ export interface RubanLibre {
 }
 
 const LIMITE = 0.55;
-
-/** Ressort amorti, intégré à pas fixe pour rester stable quand l'affichage ralentit. */
-export class Ressort {
-    valeur = 0;
-    vitesse = 0;
-    constructor(
-        private raideur: number,
-        private frein: number,
-    ) {}
-    pas(dt: number, but: number, pousse = 0) {
-        this.vitesse += ((but - this.valeur) * this.raideur - this.vitesse * this.frein + pousse) * dt;
-        this.valeur += this.vitesse * dt;
-    }
-    calme(but: number) {
-        return Math.abs(this.valeur - but) < 0.0008 && Math.abs(this.vitesse) < 0.004;
-    }
-}
 
 // Le ruban se courbe de plus en plus vers le bas, puis la croix suit d'un bloc, avec la boucle cousue dans son anneau.
 // uPlis : côté du ruban, côté de la croix, écart du ruban, écart de la croix (radians).

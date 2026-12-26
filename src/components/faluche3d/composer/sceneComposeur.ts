@@ -100,7 +100,7 @@ export async function creerScene(
         studio.dessiner();
     }
     const boucle: Boucle = new Boucle((dt) => {
-        const mouvements = [pieces.animer(dt), pilote.animer(dt), animerVelours(dt)];
+        const mouvements = [pilote.animer(dt), animerVelours(dt), pieces.animer(dt, pilote.orbite.angle)];
         dessiner();
         return mouvements.includes(true);
     }, 0.05);

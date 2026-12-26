@@ -1,10 +1,10 @@
-import { type BufferGeometry, Group, MathUtils, Matrix4 } from "three";
+import { type BufferGeometry, Group, MathUtils, Matrix4, type Object3D } from "three";
 import type { GroupeCirculaire, PieceCirculaire } from "../../../core/circulaireFaluche";
 import type { Composition } from "../../../core/compositionFaluche";
 import { rubanPendant } from "../workshop/formes";
 import type { Point } from "../surface/patron";
 import { BAS, HAUT, type OptionsTour } from "../surface/tourDeTete";
-import type { Etabli } from "./etabli";
+import { type Etabli, LONGUEUR_ARRIERE } from "./etabli";
 import {
     ECART,
     type GroupePendu,
@@ -27,6 +27,8 @@ interface Support {
     debut: number;
     phi(distance: number): number;
     placer(distance: number, z: number, dessus: number, envers?: boolean): Matrix4;
+    /** Le bout qui pend se balance, avec ce qui y est cousu. */
+    suspendre(cle: string, objet: Object3D): void;
     /** Bout de ruban cousu sous une étoile, large de deux fois « demi » en degrés. */
     sousEtoile(demi: number, options: OptionsTour): BufferGeometry;
 }
@@ -71,6 +73,7 @@ export class MontageCirculaire {
             debut,
             phi,
             placer: (distance, ...place) => tour.placer(phi(distance), ...place),
+            suspendre: () => {},
             sousEtoile: (demi, options) => tour.bande(milieu - demi, milieu + demi, { ...options, retour: true }),
         };
     }
@@ -78,6 +81,11 @@ export class MontageCirculaire {
     /** Repère du bout qui pend : x = 0 au milieu, y = 0 au bord supérieur du circulaire. */
     private get cadre() {
         return this.etabli.tour.placer(this.placement.bout!.phi, HAUT, 0.001);
+    }
+
+    private suspendre(cle: string, objet: Object3D) {
+        const cadre = this.cadre.multiply(new Matrix4().makeTranslation(0, BAS - HAUT, 0));
+        this.etabli.suspendre(cle, { cadre, longueur: LONGUEUR_ARRIERE }, objet);
     }
 
     private surBout({ largeur, haut, fond, echelle }: GroupePendu): Support {
@@ -96,6 +104,7 @@ export class MontageCirculaire {
                 if (envers) place.multiply(new Matrix4().makeRotationZ(Math.PI));
                 return place.premultiply(this.cadre);
             },
+            suspendre: (cle, objet) => this.suspendre(cle, objet),
             sousEtoile: (demi, { epaisseur = 0 }) => {
                 const large = Math.min(LARGEUR_RUBAN / 2, MathUtils.degToRad(demi) * RAYON_TOUR);
                 return rubanPendant(-large, large, 0.0005 - haut, -fond, epaisseur / 2).applyMatrix4(this.cadre);
@@ -151,10 +160,9 @@ export class MontageCirculaire {
                 ? rubanPendant(...cotes, -premier.haut, fond, dessus)
                 : rubanPendant(...cotes, 0, fond, dessus, 0, bord);
             const modele = couleurs.length > 1 || haut < 1 ? "demi" : "large";
-            this.etabli.coudre(
-                cle,
-                this.etabli.fabrique.ruban(geometrie.applyMatrix4(this.cadre), couleur, matiere, modele),
-            );
+            const ruban = this.etabli.fabrique.ruban(geometrie.applyMatrix4(this.cadre), couleur, matiere, modele);
+            this.etabli.coudre(cle, ruban);
+            this.suspendre(cle, ruban);
         });
         this.etabli.piece(cle).phi ??= bout.phi;
     }
@@ -218,6 +226,7 @@ export class MontageCirculaire {
             const envers = "envers" in piece && piece.envers;
             objet.applyMatrix4(support.placer(milieu, ...place(hauteur, largeur, piece), envers));
             this.etabli.piece(cle).groupe.add(objet);
+            support.suspendre(cle, objet);
             x += largeur + ECART * echelle;
             return support.phi(milieu);
         });
@@ -231,8 +240,11 @@ export class MontageCirculaire {
         const { cle, dans, moivre, noir, sous, quille } = groupe;
         const { echelle, debut } = support;
         const { fabrique } = this.etabli;
-        const sousEtoile = (couleur: string, demi: number, options: OptionsTour) =>
-            this.etabli.coudre(cle, fabrique.ruban(support.sousEtoile(demi, options), couleur, "satin"));
+        const sousEtoile = (couleur: string, demi: number, options: OptionsTour) => {
+            const ruban = fabrique.ruban(support.sousEtoile(demi, options), couleur, "satin");
+            this.etabli.coudre(cle, ruban);
+            support.suspendre(cle, ruban);
+        };
         if (moivre) sousEtoile(moivre, 7.4, { epaisseur: 0.0014, pente: 0.013, deborde: 0.0007 });
         if (noir) sousEtoile("#0b0a0c", moivre ? 8.6 : 6.2, { epaisseur: moivre ? 0.0012 : 0.0014, deborde: 0.0005 });
 
@@ -251,8 +263,10 @@ export class MontageCirculaire {
             objet.children[0].position.y -= hauteur / 2;
             const fin = debut + largeur * echelle + 0.002;
             objet.applyMatrix4(support.placer(fin, BAS + 0.004, 0.0022));
-            const piece = this.etabli.piece(cle.replace("annee", "quille"));
+            const cleQuille = cle.replace("annee", "quille");
+            const piece = this.etabli.piece(cleQuille);
             piece.groupe.add(objet);
+            support.suspendre(cleQuille, objet);
             piece.phi = support.phi(fin);
         }
         const rangee = largeurDe(corps, fabrique) + (bas.length ? largeurDe(bas, fabrique) + ECART : 0);
@@ -276,7 +290,7 @@ export class MontageCirculaire {
     private loger(
         { cle, texte }: NonNullable<GroupeCirculaire["dans"]>,
         embleme: PieceCirculaire,
-        { echelle, phi, placer }: Support,
+        { echelle, phi, placer, suspendre }: Support,
         milieu: number,
         dessus: number,
     ) {
@@ -290,6 +304,7 @@ export class MontageCirculaire {
         support.applyMatrix4(placer(milieu, (BAS + HAUT) / 2, dessus));
         const piece = this.etabli.piece(cle);
         piece.groupe.add(support);
+        suspendre(cle, support);
         piece.phi ??= phi(milieu);
     }
 }
