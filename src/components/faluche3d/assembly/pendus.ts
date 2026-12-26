@@ -64,7 +64,7 @@ function pendreCroix(
     // Le ruban est cousu : seule la croix se balance, sous la barre passée dans sa boucle
     const cadre = new Matrix4().makeTranslation(0, ATTACHE_CROIX, 0);
     etabli.suspendre(cle, { cadre, longueur: 0.05, raide: true }, croix);
-    const hauteur = insignes.length > 1 ? 0.021 : 0.026;
+    const hauteur = insignes.length > 1 ? Math.min(0.021, 0.05 / insignes.length - 0.003) : 0.026;
     const objets = insignes.map((piece) => fabrique.tenir(piece, hauteur, 0.0225));
     for (const objet of fabrique.empiler(objets, 0.003, { milieu: -0.046 }, 0.0019)) pan.add(objet);
     const ecusson = blason && etabli.ecussons.lire(blason);

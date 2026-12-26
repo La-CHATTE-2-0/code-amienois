@@ -5,6 +5,7 @@ import { ANNEES_MAX, SUITE_MAX, sigleAnnee } from "../../../core/cursus";
 import { DRAPEAUX } from "../../../core/drapeaux";
 import { estEnLettres, FILIERES, RATTACHEMENTS, SPECIALITES } from "../../../core/filieres";
 import type { AutresEtudes, Etudes, SignesAnnee } from "../../../core/reponsesFaluche";
+import { choixFilieres } from "./choix";
 
 /** Études dans une filière : celles du baptême, ou d'autres. */
 const etudes = defineModel<Etudes | AutresEtudes>({ required: true });
@@ -19,23 +20,13 @@ const enDouble = computed(() => "quand" in etudes.value && etudes.value.quand ==
 const debut = computed(() => props.suite?.debut ?? 1);
 const derniere = computed(() => (etudes.value.annee ? Math.max(debut.value, etudes.value.annee) : 0));
 
-const filieres = [
-    { type: "subheader", title: "Santé et social" },
-    ...choixFilieres(true),
-    { type: "subheader", title: "Autres filières" },
-    ...choixFilieres(false),
-];
-function choixFilieres(sante: boolean) {
-    return Object.entries(FILIERES)
-        .filter(([, f]) => !!f.sante === sante)
-        .map(([value, { nom }]) => ({ title: nom, value }));
-}
+const filieres = choixFilieres();
 const specialites = [
     { title: "Non affichée", value: "" },
     ...Object.entries(SPECIALITES).map(([value, nom]) => ({ title: `${nom} (${value})`, value })),
     { title: "Autre (initiales)", value: "autre" },
 ];
-const rattachements = RATTACHEMENTS.map((value) => ({ title: FILIERES[value].nom, value }));
+const rattachements = choixFilieres(RATTACHEMENTS);
 
 const entrees = computed(() =>
     filiere.value.cycles.map(({ nom }, value) => ({ title: value ? nom : `${nom} (début)`, value })),

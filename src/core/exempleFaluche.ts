@@ -1,4 +1,4 @@
-import { bourreauDe, croixDe, ORDRES } from "./croixFaluche";
+import { ORDRES } from "./croixFaluche";
 import { BACS } from "./circulaireFaluche";
 import { estEnLettres, FILIERES } from "./filieres";
 import {
@@ -196,12 +196,10 @@ export function exempleAuHasard(sauf = "", alea = Math.random, aujourdhui = new 
 
     let role = "";
     let retraite: Reponses["retraite"] = "";
-    // À Saint-Quentin, la croix est celle de la ville
-    const croixPossible = !aAmiens || !!croixDe(filiere);
-    if (croixPossible && anciennete >= 3 && chance(0.4)) retraite = tirer(["gm", "gc"] as const);
+    if (anciennete >= 3 && chance(0.4)) retraite = tirer(["gm", "gc"] as const);
     if (!finies && anciennete >= (retraite ? 4 : 2) && chance(0.5)) {
-        const croix = croixPossible ? { "": ["gm", "gc"], gc: ["gm"], gm: [] }[retraite] : [];
-        const amienois = aAmiens ? [...(bourreauDe(filiere) ? ["bourreau"] : []), "eveque"] : [];
+        const croix = { "": ["gm", "gc"], gc: ["gm"], gm: [] }[retraite];
+        const amienois = aAmiens ? ["bourreau", "eveque"] : [];
         const roles = [...croix, ...amienois];
         if (roles.length) role = tirer(roles);
     }
