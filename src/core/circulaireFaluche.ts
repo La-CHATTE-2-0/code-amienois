@@ -57,8 +57,6 @@ export interface Lisere {
     entre?: [de: string, a: string];
 }
 
-/** D'où vient une ligne : du code, d'un usage non écrit, ou d'une interprétation à confirmer. */
-export type Statut = "code" | "usage" | "choix";
 export type Zone = "circulaire" | "rubans" | "velours" | "croix" | "ordres";
 
 export interface LigneLecture {
@@ -66,12 +64,13 @@ export interface LigneLecture {
     cle: string;
     zone: Zone;
     quoi: string;
+    /** Ce que ça raconte de la personne, en une phrase courte. */
     sens: string;
-    source: string;
-    statut: Statut;
+    /** Il manque un choix, ou deux choix ne vont pas ensemble. */
+    aConfirmer: boolean;
 }
 
-export type Dire = (cle: string, zone: Zone, quoi: string, sens: string, source: string, statut?: Statut) => void;
+export type Dire = (cle: string, zone: Zone, quoi: string, sens: string, aConfirmer?: boolean) => void;
 
 /** Une suite d'études, avec sa place sur le circulaire. */
 export interface SuiteEtudes extends Etudes {
@@ -116,6 +115,8 @@ export function lireAnnee(saisie: Annee): number | null {
     const annee = chiffres.length === 4 ? +chiffres : +chiffres + (+chiffres < 50 ? 2000 : 1900);
     return annee >= 1950 && annee <= 2099 ? annee : null;
 }
+/** Sans majuscule au début, sauf pour un sigle. */
+export const minuscule = (texte: string) => texte.replace(/^\p{Lu}(?!\p{Lu})/u, (lettre) => lettre.toLowerCase());
 export const deuxChiffres = (annee: number) => String(annee).slice(-2);
 
 const lettres = (texte: string, taille: number, plus: Partial<PieceCirculaire> = {}) =>
@@ -187,16 +188,12 @@ export function enchainer(reponses: Reponses): SuiteEtudes[] {
     return suites;
 }
 
-export const BACS: Record<
-    string,
-    { nom: string; pieces: string[]; signe: string; min?: number; max?: number; source?: string }
-> = {
+export const BACS: Record<string, { nom: string; pieces: string[]; signe: string; min?: number; max?: number }> = {
     "S-SVT": {
         nom: "Scientifique, spécialité SVT",
         pieces: ["Phi", "Epsilon"],
         signe: "φε",
         max: 2020,
-        source: "Article 7, spécificité d'Amiens",
     },
     S: { nom: "Scientifique, autre spécialité", pieces: ["Epsilon"], signe: "ε", max: 2020 },
     ES: { nom: "Économique et social", pieces: ["Beta"], signe: "β", max: 2020 },
@@ -227,13 +224,12 @@ export function composerIdentite(r: Reponses, dire: Dire): GroupeCirculaire[] {
         .filter(Boolean);
     if (surnom.length) {
         groupes.push({ cle: "surnom", ...composerSurnom(surnom) });
-        const sens = "Le nom de faluchard, en toutes lettres avant les initiales";
-        dire("surnom", "circulaire", `Surnom ${surnom.join(" ")}`, sens, "Usage à Amiens", "usage");
+        dire("surnom", "circulaire", surnom.join(" "), "son surnom de faluchard");
     }
     const initiales = capitales(r.initiales, 4);
     if (initiales) {
         groupes.push({ cle: "initiales", pieces: lettres(initiales, 1) });
-        dire("initiales", "circulaire", `Initiales ${initiales}`, "Le nom de la personne", "Article 7");
+        dire("initiales", "circulaire", `Initiales ${initiales}`, "son nom");
     }
 
     const bac = BACS[r.bac];
@@ -244,53 +240,35 @@ export function composerIdentite(r: Reponses, dire: Dire): GroupeCirculaire[] {
         const pieces: PieceCirculaire[] = bac.pieces.length
             ? bac.pieces.map((piece) => ({ piece, taille: 1, metal: "or" }))
             : lettres(signe, 0.6);
-        dire("bac", "circulaire", `Bac : ${signe}`, bac.nom, bac.source ?? "Article 7");
+        const serie = bac.signe && ` ${minuscule(bac.nom).replace(/,? (autre spécialité|\().*/, "")}`;
+        const quoi = `Bac ${signe}${annee ? ` ${deuxChiffres(annee)}` : ""}`;
+        dire("bac", "circulaire", quoi, `bac${serie}${annee ? ` obtenu en ${annee}` : ""}`);
         if (r.bacPlus) {
             pieces.push(...lettres(r.bacPlus, 0.6));
-            const sens = r.bacPlus === "I" ? "Bac international" : "Capacitaire";
-            dire("bac", "circulaire", `Lettre ${r.bacPlus} après le bac`, sens, "Article 7");
+            dire("bac", "circulaire", `Lettre ${r.bacPlus}`, r.bacPlus === "I" ? "bac international" : "capacitaire");
         }
-        if (annee) {
-            const chiffres = deuxChiffres(annee);
-            pieces.push(...lettres(chiffres, 0.5, { bas: true }));
-            dire(
-                "bac",
-                "circulaire",
-                `Année du bac : ${chiffres}`,
-                `Bac obtenu en ${annee}`,
-                "Vu sur les faluches, pas écrit à l'article 7",
-                "usage",
-            );
-        }
+        if (annee) pieces.push(...lettres(deuxChiffres(annee), 0.5, { bas: true }));
         groupes.push({ cle: "bac", pieces });
     }
     if (annee && ((bac.max && annee > bac.max) || (bac.min && annee < bac.min))) {
         const sens = bac.max
-            ? "Ce bac s'arrête en 2020 : à partir de 2021, c'est le bac général (gamma)"
-            : "Le gamma ne vaut que depuis 2021";
-        dire("bac", "circulaire", "Bac et année ne vont pas ensemble", sens, "Article 7", "choix");
+            ? "ce bac s'arrête en 2020, puis vient le bac général (gamma)"
+            : "le gamma ne vaut que depuis 2021";
+        dire("bac", "circulaire", "Bac et année ne vont pas ensemble", sens, true);
     }
     return groupes;
 }
 
-function direRuban(x: SuiteEtudes, chaine: SuiteEtudes[], dire: Dire) {
-    const seule = chaine.length === 1;
+function direRuban(x: SuiteEtudes, seule: boolean, dire: Dire) {
     const { description: f, teinte } = x;
     let sens = f.nom;
-    if (x.prepa) sens = `Première année de santé, avant l'entrée en ${f.nom}`;
-    else if (teinte !== f) sens += `. Année validée : le ruban prend la couleur de ${teinte.nom}`;
-    else if (x.concours) sens += ". Il remplace le marron de la première année, une fois celle-ci validée";
-    if (!x.prepa && f.note) sens += `. ${f.note}`;
-    if (x.principale && x !== chaine[0]) sens += ". Les initiales et le bac sont sur cette couleur";
-    const source = x.prepa
-        ? "Article 6 et schéma PASS/LAS"
-        : (f.source ?? `Article 6${x.concours || !seule ? " et schéma PASS/LAS" : ""}`);
+    if (x.prepa) sens = `première année de santé, pour entrer en ${f.nom}`;
+    else if (teinte !== f) sens = `${f.nom}, réussie pour entrer en ${teinte.nom}`;
     dire(
         x.principale ? "circulaire" : `${x.id}ruban`,
         "circulaire",
-        `${seule ? "Ruban circulaire" : "Partie du circulaire"} en ${nomTissu(teinte)}`,
+        `${seule ? "Circulaire" : "Partie du circulaire"} en ${nomTissu(teinte)}`,
         sens,
-        source,
     );
 }
 
@@ -300,8 +278,6 @@ interface Contexte {
     liseres: Lisere[];
     /** Une seule suite d'études : inutile de rappeler la filière à chaque étoile. */
     unique: boolean;
-    /** Les études du baptême sont les premières. */
-    baptemeEnPremier: boolean;
     /** La PACES est devenue le PASS en 2020. */
     bacDepuis2020: boolean;
     /** Établissement du dernier moivre posé. */
@@ -315,7 +291,6 @@ function composerEtudes(x: SuiteEtudes, contexte: Contexte) {
     const petit = x.quand === "double";
     const taille = petit ? 0.62 : 1;
     const signesDe = (annee: number): SignesAnnee => x.signes[annee] ?? {};
-    const article = "Article 7";
 
     const poser = (cle: string, pieces: PieceCirculaire[], plus: Partial<GroupeCirculaire> = {}) => {
         const groupe = { cle: `${id}${cle}`, pieces, ...plus };
@@ -327,15 +302,14 @@ function composerEtudes(x: SuiteEtudes, contexte: Contexte) {
         taille: rapport * taille,
         metal,
     });
-    const signe = (cle: string, nom: string, quoi: string, sens: string, source = article) => {
+    const signe = (cle: string, nom: string, quoi: string, sens: string) => {
         poser(cle, [piece(nom)], { serre: true });
-        dire(`${id}${cle}`, "circulaire", quoi, sens, source);
+        dire(`${id}${cle}`, "circulaire", quoi, sens);
     };
 
     const regiment = f.regiment ? capitales(x.regiment, 5) : "";
     // En double cursus, les lettres sont déjà petites
     const petitesLettres = x.lettres === "petites" && !petit && estEnLettres(f);
-    const enPetit = petitesLettres ? ", petit modèle" : "";
     const poserEmbleme = (cle = "embleme", cleSpecialite = "specialite") => {
         const pieces = f.regiment ? [...regiment].map((c) => `L_${c}`) : f.embleme.pieces;
         if (pieces.length)
@@ -358,52 +332,21 @@ function composerEtudes(x: SuiteEtudes, contexte: Contexte) {
     /** Dans chaque emblème. */
     const direSpecialite = (cle = "specialite") => {
         if (!initiales) return;
-        dire(
-            `${id}${cle}`,
-            "circulaire",
-            `Initiales ${initiales}, dans l'emblème`,
-            `Spécialité en ${f.nom.toLowerCase()}${specialite && ` : ${specialite}`}`,
-            "Code national, article 7. Le code amiénois n'en parle pas",
-            "usage",
-        );
+        const sens = specialite ? `spécialité ${minuscule(specialite)}` : `sa spécialité en ${f.nom.toLowerCase()}`;
+        dire(`${id}${cle}`, "circulaire", `Lettre${initiales.length > 1 ? "s" : ""} ${initiales}`, sens);
     };
 
     if (!x.prepa) {
         const pose = poserEmbleme();
-        let place = "";
-        if (x.principale) place = ", au milieu du front";
-        else if (petit) place = ", en petit : cursus secondaire";
-        dire(
-            `${id}embleme`,
-            "circulaire",
-            (regiment ? `Initiales du régiment : ${regiment}` : f.embleme.nom) + enPetit,
-            pose ? `Emblème de la filière ${f.nom}${place}` : "À remplir dans le formulaire",
-            `${f.embleme.source ?? article}${x.principale ? " et guide de couture" : ""}`,
-        );
+        const quoi = regiment ? `Initiales du régiment : ${regiment}` : f.embleme.nom;
+        const sens = `filière ${f.nom}${petit ? ", en double cursus" : ""}`;
+        dire(`${id}embleme`, "circulaire", quoi, pose ? sens : "à remplir dans le formulaire", !pose);
     }
     if (!x.prepa) direSpecialite();
     if (x.concours) {
         poser("concours", [piece("Tete_femurs")]);
         const examen = contexte.bacDepuis2020 ? "PASS" : "PACES";
-        dire(
-            `${id}concours`,
-            "circulaire",
-            "Tête de mort sur fémurs croisés",
-            `Première année en ${examen} : c'est la 1re des ${f.cycles[0].a} années du cursus`,
-            x.prepa
-                ? "Article 7 et schéma PASS/LAS"
-                : "Article 7 ; place vue sur une faluche de médecine, le schéma PASS/LAS la met avant l'emblème",
-        );
-    }
-    if (x.cachee) {
-        dire(
-            `${id}annee2`,
-            "circulaire",
-            "PACES ou PASS non marquée",
-            `La première étoile est celle de la ${ordinal(debut)} année du cursus, première année en ${f.nom}`,
-            "Vu sur les faluches de pharmacie ; l'article 7 prévoit une tête de mort sur fémurs",
-            "usage",
-        );
+        dire(`${id}concours`, "circulaire", "Tête de mort sur fémurs croisés", `première année en ${examen}`);
     }
 
     let lisere: Lisere | undefined;
@@ -413,15 +356,8 @@ function composerEtudes(x: SuiteEtudes, contexte: Contexte) {
         const cycle = annee > debut && f.cycles.find(({ insigne, de }) => insigne && de === annee);
         if (cycle) {
             poserEmbleme(`embleme${annee}`, `specialite${annee}`);
-            const nom = cycle.nom === cycle.nom.toUpperCase() ? cycle.nom : cycle.nom.toLowerCase();
-            dire(
-                `${id}embleme${annee}`,
-                "circulaire",
-                `Nouvel insigne : ${f.regiment ? "initiales du régiment" : f.embleme.nom}${enPetit}`,
-                `Passage en ${nom}, ${f.nom} : compte comme une nouvelle filière`,
-                "Usage, pas écrit dans le code",
-                "usage",
-            );
+            const quoi = f.regiment ? `Initiales du régiment : ${regiment}` : f.embleme.nom;
+            dire(`${id}embleme${annee}`, "circulaire", quoi, `passage en ${minuscule(cycle.nom)}`);
             direSpecialite(`specialite${annee}`);
         }
 
@@ -433,17 +369,9 @@ function composerEtudes(x: SuiteEtudes, contexte: Contexte) {
         // Le moivre suit toujours l'emblème de baptême ; ensuite, un nouveau si l'établissement change
         if (annee === debut && (x.principale || (x.quand === "apres" && contexte.prive !== x.prive))) {
             etoile.moivre = x.prive ? C.blanc : C.bleuMoivre;
-            const place =
-                contexte.prive === null
-                    ? `la première étoile${contexte.baptemeEnPremier ? "" : " de la filière de baptême"} : établissement`
-                    : "l'étoile : passage dans un établissement";
-            dire(
-                cle,
-                "circulaire",
-                `Moivre ${x.prive ? "blanc" : "bleu"}`,
-                `Ruban de biais sous ${place} ${x.prive ? "privé" : "d'État"}`,
-                article,
-            );
+            const secteur = x.prive ? "privé" : "public";
+            const sens = contexte.prive === null ? `études dans le ${secteur}` : `passage dans le ${secteur}`;
+            dire(cle, "circulaire", `Moivre ${x.prive ? "blanc" : "bleu"}`, sens);
             contexte.prive = x.prive;
         }
         direAnnee(annee);
@@ -452,21 +380,14 @@ function composerEtudes(x: SuiteEtudes, contexte: Contexte) {
         for (let i = 1; !signes.equivalence && i < refaite; i++) {
             const suffixe = `annee${annee}r${i > 1 ? i : ""}`;
             poser(suffixe, [piece("Etoile", 1, "argent")], { serre: true });
-            dire(
-                `${id}${suffixe}`,
-                "circulaire",
-                petit ? "Petite étoile argentée" : "Étoile argentée",
-                `${nieme} année ${["redoublée", "triplée", "quadruplée"][i - 1]}`,
-                i === 1 ? article : "Usage : une étoile argentée à chaque fois que l'année est refaite",
-                i === 1 ? "code" : "usage",
-            );
+            const refait = ["redoublé", "triplé", "quadruplé"][i - 1];
+            dire(`${id}${suffixe}`, "circulaire", "Étoile argentée", `a ${refait} sa ${nieme} année`);
         }
         if (signes.major) {
-            const sens = `Major de promotion en ${nieme} année, ${f.nom}`;
-            signe(`major${annee}`, "Large_palme", "Large palme", sens);
+            signe(`major${annee}`, "Large_palme", "Large palme", `major de promo en ${nieme} année`);
         }
         if (signes.rattrapage) {
-            signe(`rattrapage${annee}`, "Vache", "Tête de vache", `${nieme} année obtenue aux rattrapages`);
+            signe(`rattrapage${annee}`, "Vache", "Tête de vache", `a eu sa ${nieme} année aux rattrapages`);
         }
         // LAS : liseré au-dessus des étoiles des années où le concours est tenté
         if (x.las.includes(annee)) {
@@ -479,40 +400,34 @@ function composerEtudes(x: SuiteEtudes, contexte: Contexte) {
             }
         }
         if (x.diplomes.includes(annee)) {
-            signe(
-                `diplome${annee}`,
-                "Double_palme",
-                f.diplomes[annee] ? `Double palme : ${f.diplomes[annee]}` : "Double palme",
-                `Diplôme obtenu après la ${nieme} année, ${f.nom}`,
-            );
+            const nom = f.diplomes[annee] && ` (${minuscule(f.diplomes[annee])})`;
+            signe(`diplome${annee}`, "Double_palme", "Double palme", `a eu son diplôme${nom ?? ` en ${nieme} année`}`);
         }
         if (signes.sabbatique) {
             poser(`sabbatique${annee}`, [piece("L_0", 0.5)], { serre: true });
-            const sens = `Année sabbatique après la ${nieme} année`;
-            dire(`${id}sabbatique${annee}`, "circulaire", "Petit chiffre 0", sens, article);
+            dire(`${id}sabbatique${annee}`, "circulaire", "Petit 0", `année sabbatique après la ${nieme} année`);
         }
     }
     if (x.fin === "cycle" && !x.diplomes.includes(derniere)) {
-        signe("fin", "Simple_palme", "Simple palme", `Fin de cycle, ${f.nom}, sans diplôme correspondant`);
+        signe("fin", "Simple_palme", "Simple palme", "fin de cycle, sans diplôme");
     }
     if (x.fin === "abandon") {
         const pass = x.filiere === "prepaSante";
-        const sens = pass ? "Première année de santé non validée, réorientation" : `Abandon de la filière ${f.nom}`;
-        signe("fin", "Tete_mort", "Tête de mort", sens, pass ? "Article 7 et schéma PASS/LAS" : article);
+        const sens = pass ? "première année de santé non validée" : `a abandonné la filière ${f.nom}`;
+        signe("fin", "Tete_mort", "Tête de mort", sens);
     }
     if (x.agregation || x.capes) {
         const reussis = [
-            ...(x.agregation ? [{ lettre: "a", nom: "agrégation" }] : []),
-            ...(x.capes ? [{ lettre: "c", nom: "CAPES" }] : []),
+            ...(x.agregation ? [{ lettre: "a", nom: "l'agrégation" }] : []),
+            ...(x.capes ? [{ lettre: "c", nom: "le CAPES" }] : []),
         ];
         const petites = reussis.map(({ lettre }) => piece(`Petit_${lettre}`));
         poser("prof", [...petites, piece("Simple_palme", 0.8)], { serre: true });
         dire(
             `${id}prof`,
             "circulaire",
-            `Petit ${reussis.map(({ lettre }) => lettre).join(" et petit ")}, puis petite palme`,
-            `Fin du cursus : ${reussis.map(({ nom }) => nom).join(" et ")}`,
-            article,
+            `Petit ${reussis.map(({ lettre }) => lettre).join(" et petit ")}`,
+            `a réussi ${reussis.map(({ nom }) => nom).join(" et ")}`,
         );
     }
     for (const { cle } of liseres.filter((l) => l.entre && l.cle.startsWith(`${id}las`))) {
@@ -520,9 +435,7 @@ function composerEtudes(x: SuiteEtudes, contexte: Contexte) {
             cle,
             "circulaire",
             `Liseré ${x.recu ? `en ${nomTissu(x.recu)}` : "marron"}`,
-            "Au-dessus des étoiles des années où le concours de santé a été tenté (LAS) : " +
-                (x.recu ? `réussi, entrée en ${x.recu.nom}` : "non obtenu"),
-            "Article 7, schéma PASS/LAS",
+            x.recu ? `concours de santé réussi en LAS, entrée en ${x.recu.nom}` : "concours de santé tenté en LAS",
         );
     }
 
@@ -531,29 +444,23 @@ function composerEtudes(x: SuiteEtudes, contexte: Contexte) {
         const cle = `${id}annee${annee}`;
         const nieme = ordinal(annee);
         const { equivalence, perte, alternance, etranger, quille } = signesDe(annee);
-        if (equivalence) {
-            const sens = `${nieme} année validée par équivalence, ${f.nom}`;
-            dire(cle, "circulaire", "Petite lettre E, à la place de l'étoile", sens, article);
-        } else {
+        if (equivalence) dire(cle, "circulaire", "Petit E", `${nieme} année obtenue par équivalence`);
+        else {
             const sigle = sigleAnnee(f, annee);
             const filiere = contexte.unique ? "" : `, ${f.nom}`;
-            const sens = `${nieme} année${sigle ? ` (${sigle})` : ""} débutée${filiere}`;
-            dire(cle, "circulaire", petit ? "Petite étoile dorée" : "Étoile dorée", sens, article);
+            // En pharmacie, la première année ne se marque pas
+            const apres = x.cachee && annee === debut ? ", après la PACES ou le PASS" : "";
+            const sens = `${nieme} année${sigle ? ` (${sigle})` : ""}${filiere}${apres}`;
+            dire(cle, "circulaire", "Étoile dorée", sens);
         }
-        if (perte) {
-            const sens = `Faluche perdue ou volée pendant la ${nieme} année`;
-            dire(cle, "circulaire", "Ruban noir sous l'étoile", sens, article);
-        }
-        if (alternance) {
-            dire(cle, "circulaire", "Petite lettre A sous l'étoile", `${nieme} année en alternance`, article);
-        }
+        if (perte) dire(cle, "circulaire", "Ruban noir", `faluche perdue ou volée en ${nieme} année`);
+        if (alternance) dire(cle, "circulaire", "Petit A", `${nieme} année en alternance`);
         if (etranger && DRAPEAUX[etranger]) {
-            const sens = `${nieme} année passée à l'étranger`;
-            dire(cle, "circulaire", `Drapeau sous l'étoile : ${etranger}`, sens, article);
+            dire(cle, "circulaire", `Drapeau, ${etranger}`, `${nieme} année à l'étranger`);
         }
         if (quille) {
-            const sens = `Service militaire ou civique, à la ${nieme} année`;
-            dire(`${id}quille${annee}`, "circulaire", "Quille pendue au ruban", sens, article);
+            const sens = `service militaire ou civique en ${nieme} année`;
+            dire(`${id}quille${annee}`, "circulaire", "Quille", sens);
         }
     }
 }
@@ -595,13 +502,12 @@ export function composerCirculaire(r: Reponses, dire: Dire): CirculaireEtudes {
     const chaine = suites.filter((x) => x.quand !== "double");
     const doubles = suites.filter((x) => x.quand === "double");
 
-    direRuban(principale, chaine, dire);
+    direRuban(principale, chaine.length === 1, dire);
     const contexte: Contexte = {
         dire,
         groupes: composerIdentite(r, dire),
         liseres: [],
         unique: suites.length === 1,
-        baptemeEnPremier: chaine[0].principale,
         bacDepuis2020: (lireAnnee(r.bacAnnee) ?? 0) >= 2020,
         prive: null,
     };
@@ -609,7 +515,7 @@ export function composerCirculaire(r: Reponses, dire: Dire): CirculaireEtudes {
     const sections: SectionCirculaire[] = [];
 
     for (const x of chaine) {
-        if (!x.principale) direRuban(x, chaine, dire);
+        if (!x.principale) direRuban(x, false, dire);
         const premier = groupes.length;
         composerEtudes(x, contexte);
         const { matiere, couleurs } = x.teinte;
@@ -620,13 +526,7 @@ export function composerCirculaire(r: Reponses, dire: Dire): CirculaireEtudes {
         if (!x.principale) continue;
         for (const double of doubles) {
             const { description: f, id } = double;
-            dire(
-                `${id}ruban`,
-                "circulaire",
-                `Ruban mince en ${nomTissu(f)}`,
-                `Double cursus : ${f.nom}, sur le bord supérieur du circulaire`,
-                "Article 6",
-            );
+            dire(`${id}ruban`, "circulaire", `Ruban mince en ${nomTissu(f)}`, `double cursus en ${f.nom}`);
             liseres.push({ cle: `${id}ruban`, couleurs: f.couleurs, matiere: f.matiere });
             composerEtudes(double, contexte);
         }

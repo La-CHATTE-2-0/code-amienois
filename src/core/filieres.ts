@@ -5,8 +5,6 @@ export interface Embleme {
     nom: string;
     pieces: string[];
     taille?: number;
-    /** Article du code, si ce n'est pas l'article 7. */
-    source?: string;
 }
 
 interface Tissu {
@@ -34,9 +32,6 @@ interface Description extends Tissu {
     regiment?: boolean;
     /** Les initiales de la spécialité suivent l'emblème. */
     specialite?: boolean;
-    /** Différence avec le code national. */
-    note?: string;
-    source?: string;
 }
 
 export interface Filiere extends Description, Cursus {}
@@ -45,16 +40,13 @@ const velours = (teinte: string, ...couleurs: string[]): Tissu => ({ matiere: "v
 const satin = (teinte: string, ...couleurs: string[]): Tissu => ({ matiere: "satin", couleurs, teinte });
 const insigne = (piece: string, nom: string): Embleme => ({ pieces: [piece], nom });
 const lettres = (texte: string): Embleme => ({ pieces: [...texte].map((c) => `L_${c}`), nom: `Lettres ${texte}` });
-/** Couleur propre à Amiens. */
-const amiens = (note: string) => ({ source: "Article 6, spécificité d'Amiens", note });
 
 const mercure = insigne("Caducee_mercure", "Caducée de Mercure");
-const emblemeAmiens = { source: "Article 7, spécificité d'Amiens" };
 const squelette = { ...insigne("Squelette", "Squelette"), taille: 0.8 };
 const marron = satin("marron", C.marron);
 const satinJaune = satin("jaune", C.jaune);
 const paramedical = velours("rose", C.rose);
-const arts = { ...satin("jaune et bleu roy", C.jaune, C.bleuRoi), ...amiens("Bleu roy au code national") };
+const arts = satin("jaune et bleu roy", C.jaune, C.bleuRoi);
 const theologie = satin("blanc et rouge", C.blanc, C.rouge);
 
 /** Filières de l'article 6, avec l'emblème de l'article 7. */
@@ -78,7 +70,6 @@ const DESCRIPTIONS: Record<string, Description> = {
         embleme: insigne("Caducee_medecine", "Caducée Médecine"),
         sante: true,
         concours: true,
-        ...amiens("Rouge au code national"),
     },
     osteopathie: {
         nom: "Ostéopathie",
@@ -87,25 +78,24 @@ const DESCRIPTIONS: Record<string, Description> = {
         sante: true,
     },
     infirmier: {
-        nom: "Paramédical : infirmier",
+        nom: "Paramédical, infirmier",
         ...paramedical,
         embleme: insigne("Caducee_infirmier", "Caducée infirmier"),
         sante: true,
     },
     kine: {
-        nom: "Paramédical : kinésithérapie",
+        nom: "Paramédical, kinésithérapie",
         ...paramedical,
         embleme: {
             nom: "Ciseaux et caducée de Mercure",
             pieces: ["Ciseaux", "Caducee_mercure"],
             taille: 0.92,
-            ...emblemeAmiens,
         },
         sante: true,
         concours: true,
     },
     paramedical: {
-        nom: "Paramédical : autres",
+        nom: "Paramédical, autres",
         ...paramedical,
         embleme: { ...insigne("Ciseaux", "Ciseaux"), taille: 0.92 },
         sante: true,
@@ -113,9 +103,8 @@ const DESCRIPTIONS: Record<string, Description> = {
     social: {
         nom: "Assistante sociale",
         ...velours("jaune", C.jaune),
-        embleme: { ...lettres("AS"), ...emblemeAmiens },
+        embleme: lettres("AS"),
         sante: true,
-        ...amiens("Satin jaune au code national"),
     },
     pharmacie: {
         nom: "Pharmacie",
@@ -134,11 +123,10 @@ const DESCRIPTIONS: Record<string, Description> = {
     },
     sageFemme: {
         nom: "Sage-femme",
-        ...velours("violet foncé", C.violetFonce),
+        ...velours("fiolet", C.fiolet),
         embleme: insigne("Ankh", "Ânkh"),
         sante: true,
         concours: true,
-        ...amiens("Fuchsia au code national"),
     },
     veterinaire: {
         nom: "Vétérinaire",
@@ -168,14 +156,12 @@ const DESCRIPTIONS: Record<string, Description> = {
         nom: "Cinéma",
         ...satin("blanc et noir", C.blanc, C.noir),
         embleme: insigne("Clap", "Clap de cinéma"),
-        ...amiens("Bleu roy au code national"),
     },
     commerce: { nom: "Commerce", ...satin("rouge et vert", C.rouge, C.vertSport), embleme: mercure },
     communication: {
         nom: "Communication, journalisme",
         ...satinJaune,
         embleme: mercure,
-        ...amiens("Couleur de l'UFR de rattachement : les lettres à Amiens"),
     },
     droit: { nom: "Droit", ...satin("rouge", C.rouge), embleme: insigne("Balance", "Glaive et balance") },
     meef1: { nom: "MEEF 1er degré", ...satin("gris", C.gris), embleme: lettres("MEEF") },
@@ -192,7 +178,6 @@ const DESCRIPTIONS: Record<string, Description> = {
         nom: "IUT (sauf GMP)",
         ...satin("rose", C.rose),
         embleme: lettres("IUT"),
-        ...amiens("Blanc au code national"),
     },
     iutGmp: { nom: "IUT GMP", ...satin("blanc", C.blanc), embleme: lettres("IUT") },
     lettres: { nom: "Langues, lettres", ...satinJaune, embleme: insigne("Livre", "Livre ouvert et plume") },
@@ -221,8 +206,7 @@ const DESCRIPTIONS: Record<string, Description> = {
     sciencesEducation: {
         nom: "Sciences de l'éducation",
         ...satinJaune,
-        embleme: { ...lettres("SDE"), ...emblemeAmiens },
-        ...amiens("N'existe pas au code national"),
+        embleme: lettres("SDE"),
     },
     sciencesPo: {
         nom: "Sciences politiques",
@@ -283,10 +267,8 @@ const AUCUNE: Filiere = {
 export function filiereDe(cle: string, rattachement = ""): Filiere {
     const filiere = FILIERES[cle] ?? AUCUNE;
     if (!filiere.rattache) return filiere;
-    const { nom, matiere, couleurs, teinte } =
-        FILIERES[RATTACHEMENTS.includes(rattachement) ? rattachement : "sciences"];
-    const lien = filiere.rattache === "ufr" ? "l'UFR de rattachement" : "la discipline étudiée";
-    return { ...filiere, matiere, couleurs, teinte, note: `Couleur de ${lien} : ${nom}` };
+    const { matiere, couleurs, teinte } = FILIERES[RATTACHEMENTS.includes(rattachement) ? rattachement : "sciences"];
+    return { ...filiere, matiere, couleurs, teinte };
 }
 
 /** L'emblème est fait de lettres : IUT, BTS, régiment… */

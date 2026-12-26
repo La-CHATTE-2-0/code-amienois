@@ -2,8 +2,6 @@ import { COULEURS as C, type Metal } from "./couleursFaluche";
 
 export interface Association {
     filiere: string;
-    /** Description du ruban, telle qu'à la page « Rubans des associations ». */
-    texte: string;
     /** « bande » : bande centrale d'une autre couleur. */
     motif: "uni" | "bande" | "torsade" | "tresse";
     couleurs: string[];
@@ -18,31 +16,27 @@ export interface Association {
 }
 
 export const ASSOS: Record<string, Association> = {
-    AEPA: { filiere: "Pharmacie", texte: "velours vert foncé", motif: "uni", couleurs: [C.vertFonce] },
+    AEPA: { filiere: "Pharmacie", motif: "uni", couleurs: [C.vertFonce] },
     ASHPA: {
         filiere: "Pharmacie",
-        texte: "fine tresse de velours noir, blanc et vert foncé",
         motif: "tresse",
         couleurs: [C.noir, C.blanc, C.vertFonce],
         fin: true,
     },
     "ALEA / CEA": {
         filiere: "Arts",
-        texte: "velours bleu foncé torsadé de velours jaune, en sens inverse",
         motif: "torsade",
         couleurs: [C.jaune, C.bleuFonce],
         inverse: true,
     },
     "ASA / ADESA": {
         filiere: "STAPS",
-        texte: "velours blanc torsadé de velours rouge",
         motif: "torsade",
         couleurs: [C.rouge, C.blanc],
     },
-    "Bacchanales de Socrate": { filiere: "Sage-femme", texte: "velours blanc", motif: "uni", couleurs: [C.blanc] },
+    "Bacchanales de Socrate": { filiere: "Sage-femme", motif: "uni", couleurs: [C.blanc] },
     "Biomecitec PVIA": {
         filiere: "Sciences",
-        texte: "velours vert foncé et blanc, bande centrale de satin violet",
         motif: "bande",
         couleurs: [C.vertFonce, C.violet],
         seconde: C.blanc,
@@ -50,59 +44,50 @@ export const ASSOS: Record<string, Association> = {
     },
     "Histoire De": {
         filiere: "Histoire",
-        texte: "velours jaune torsadé de velours rouge",
         motif: "torsade",
         couleurs: [C.rouge, C.jaune],
     },
     AADEIS: {
         filiere: "Sciences",
-        texte: "velours rouge torsadé de velours violet",
         motif: "torsade",
         couleurs: [C.violet, C.rouge],
     },
     AEMIA: {
         filiere: "IUT GMP",
-        texte: "velours jaune, bande centrale de velours vert",
         motif: "bande",
         couleurs: [C.jaune, C.vert],
     },
     AESA: {
         filiere: "Sciences",
-        texte: "velours violet, bande centrale de satin violet",
         motif: "bande",
         couleurs: [C.violet, C.violetClair],
         satin: true,
     },
-    AESFA: { filiere: "Sage-femme", texte: "velours fuchsia", motif: "uni", couleurs: [C.fuchsia] },
-    BED: { filiere: "Droit", texte: "velours rouge", motif: "uni", couleurs: [C.rouge] },
+    AESFA: { filiere: "Sage-femme", motif: "uni", couleurs: [C.fuchsia] },
+    BED: { filiere: "Droit", motif: "uni", couleurs: [C.rouge] },
     CéIA: {
         filiere: "Infirmier",
-        texte: "velours rose clair torsadé de velours bleu foncé",
         motif: "torsade",
         couleurs: [C.bleuFonce, C.roseClair],
     },
     "CHATTE 2.0": {
         filiere: "Asso de ville",
-        texte: "velours bleu foncé torsadé de velours rouge",
         motif: "torsade",
         couleurs: [C.rouge, C.bleuFonce],
     },
-    CMA: { filiere: "Médecine", texte: "velours rouge", motif: "uni", couleurs: [C.rouge] },
+    CMA: { filiere: "Médecine", motif: "uni", couleurs: [C.rouge] },
     FAEP: {
         filiere: "Asso de ville",
-        texte: "velours blanc torsadé de velours vert foncé",
         motif: "torsade",
         couleurs: [C.vertFonce, C.blanc],
     },
     InfoContact: {
         filiere: "IUT Info",
-        texte: "velours blanc, bande centrale de velours noir",
         motif: "bande",
         couleurs: [C.blanc, C.noir],
     },
     "MIAGE PLUS": {
         filiere: "Sciences",
-        texte: "velours violet, bande centrale de satin orange",
         motif: "bande",
         couleurs: [C.violet, C.orange],
         satin: true,

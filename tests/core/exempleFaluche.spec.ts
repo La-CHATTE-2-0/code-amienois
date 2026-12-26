@@ -36,7 +36,7 @@ describe("exemple au hasard", () => {
     });
 
     it("l'outil n'y trouve rien à corriger", () => {
-        const aRevoir = tirages.flatMap(({ r }) => composer(r).lignes.filter(({ statut }) => statut === "choix"));
+        const aRevoir = tirages.flatMap(({ r }) => composer(r).lignes.filter(({ aConfirmer }) => aConfirmer));
         expect(aRevoir).toEqual([]);
     });
 

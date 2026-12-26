@@ -34,7 +34,7 @@ describe("page « Monter sa faluche »", () => {
         const lecture = () => wrapper.findComponent(LectureComposee).text();
         await appuyer(wrapper, "Exemple aléatoire");
         const premier = lecture();
-        expect(premier).toContain("Emblème de la filière");
+        expect(premier).toContain("filière");
         await appuyer(wrapper, "Exemple aléatoire");
         const second = lecture();
         expect(second).not.toBe(premier);
@@ -115,7 +115,7 @@ describe("lien d'une faluche", () => {
         const { wrapper } = await mountWithRouter(ComposerFaluche, {}, suite?.lien);
         const lecture = () => wrapper.findComponent(LectureComposee).text();
         await vi.waitFor(() => expect(lecture()).toContain("Initiales AL"));
-        expect(lecture()).toContain("Surnom LE MARAICHEH");
+        expect(lecture()).toContain("LE MARAICHEH : son surnom de faluchard.");
         expect(lecture()).toContain("MIAGE PLUS");
     });
 

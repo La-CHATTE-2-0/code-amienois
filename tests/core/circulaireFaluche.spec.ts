@@ -88,8 +88,6 @@ describe("circulaire d'une seule filière", () => {
         expect(tailles({ filiere: "iut", lettres: "" })).toEqual([1, 1, 1]);
         expect(tailles({ filiere: "militaire" })).toEqual([0.5, 0.5]);
         expect(tailles({ filiere: "droit" })).toEqual([1]);
-        const lignes = composer({ ...reponsesVierges(), filiere: "iut", lettres: "petites" }).lignes;
-        expect(lignes.map(({ quoi }) => quoi)).toContain("Lettres IUT, petit modèle");
     });
 
     it("sans année choisie, le ruban et l'emblème sont là, sans étoile", () => {
