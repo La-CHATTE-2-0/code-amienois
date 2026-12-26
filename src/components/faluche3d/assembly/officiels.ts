@@ -1,6 +1,8 @@
-import { Box3, BoxGeometry, Group, MathUtils, OctahedronGeometry, Vector3 } from "three";
+import { Box3, BoxGeometry, type BufferGeometry, Group, MathUtils, OctahedronGeometry, Vector3 } from "three";
 import { articleInsigne } from "../../../core/boutiques";
 import type { Composition, OrdrePorte, PieceVelours, RubanVille } from "../../../core/compositionFaluche";
+import { SENS_IMPORTANT } from "../../../core/insignesVelours";
+import { maillesDe } from "../rendering/mailles";
 import type { Fabrique, Objet } from "../workshop/fabrique";
 import type { Tissu } from "../surface/coiffe";
 import type { Point } from "../surface/patron";
@@ -10,9 +12,14 @@ import { type Encombrement, type Place, ranger } from "./rangement";
 import { chiffresDe } from "./requis";
 
 /** Insigne ou ruban de la partie officielle, avant son rangement. */
-interface Officiel extends Encombrement {
+interface Officiel {
     cle: string;
     cadre: Group;
+    /** En cm. */
+    largeur: number;
+    longueur: number;
+    /** Son sens de port compte. */
+    droit: boolean;
     /** Ruban imprimé, cousu dessous. */
     imprime?: "odt" | "bisounours";
     cale: number;
@@ -57,7 +64,14 @@ function monterOfficiel(fabrique: Fabrique, v: PieceVelours): Officiel {
     }
     tout.position.set(-milieu.x, -milieu.y, 0);
     const cale = ruban ? 0.0008 : 0.0001;
-    return { cle: v.cle, cadre: new Group().add(tout), largeur: mesure.x * 100, longueur: mesure.y * 100, cale };
+    return {
+        cle: v.cle,
+        cadre: new Group().add(tout),
+        largeur: mesure.x * 100,
+        longueur: mesure.y * 100,
+        droit: SENS_IMPORTANT.has(piece),
+        cale,
+    };
 }
 
 /** Insignes des ordres, rangés avec les autres insignes du velours. */
@@ -68,15 +82,16 @@ function monterOrdre(fabrique: Fabrique, { cle, sorte }: OrdrePorte): Officiel |
             cadre: new Group().add(objet),
             largeur: largeur * 100,
             longueur: hauteur * 100,
+            droit: false,
             cale: 0.0001,
         };
     };
     switch (sorte) {
         case "odt":
-            return { cle, cadre: new Group(), largeur: 4.2, longueur: 1.6, imprime: "odt", cale: 0.0013 };
+            return { cle, cadre: new Group(), largeur: 4.2, longueur: 1.6, droit: true, imprime: "odt", cale: 0.0013 };
         case "bisounours": {
             const cadre = new Group().add(fabrique.enHauteur("Nounours", 0.019).objet);
-            return { cle, cadre, largeur: 2.6, longueur: 2.2, imprime: "bisounours", cale: 0.0013 };
+            return { cle, cadre, largeur: 2.6, longueur: 2.2, droit: true, imprime: "bisounours", cale: 0.0013 };
         }
         case "buffalo": {
             const sou = fabrique.enHauteur("Sou", 0.021, "cuivre");
@@ -88,6 +103,49 @@ function monterOrdre(fabrique: Fabrique, { cle, sorte }: OrdrePorte): Officiel |
         default:
             return null;
     }
+}
+
+/** Points d'un modèle vu de face, à un demi-millimètre près. Un modèle partagé n'est lu qu'une fois. */
+const faces = new WeakMap<BufferGeometry, Vector3[]>();
+function vuDeFace(geometrie: BufferGeometry): Vector3[] {
+    const connue = faces.get(geometrie);
+    if (connue) return connue;
+    const { position } = geometrie.attributes;
+    const { index } = geometrie;
+    const vus = new Map<number, Vector3>();
+    const [a, b] = [new Vector3(), new Vector3()];
+    const sommet = (i: number) => (index ? index.getX(i) : i);
+    for (let i = 0; i < (index ?? position).count; i++) {
+        a.fromBufferAttribute(position, sommet(i));
+        b.fromBufferAttribute(position, sommet(i % 3 === 2 ? i - 2 : i + 1));
+        const pas = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 0.0005) || 1;
+        for (let k = 0; k < pas; k++) {
+            const [x, y] = [a.x + ((b.x - a.x) * k) / pas, a.y + ((b.y - a.y) * k) / pas];
+            const cle = Math.round(x / 0.0005) * 4096 + Math.round(y / 0.0005);
+            if (!vus.has(cle)) vus.set(cle, new Vector3(x, y, 0));
+        }
+    }
+    const points = [...vus.values()];
+    faces.set(geometrie, points);
+    return points;
+}
+
+/** Forme d'un insigne dans son cadre, en cm : les insignes s'emboîtent mieux qu'avec des rectangles. */
+function contourDe({ cadre, largeur, longueur, imprime }: Officiel): Encombrement["contour"] {
+    const points: Encombrement["contour"] = [];
+    if (imprime) {
+        for (let y = -longueur / 2; y <= longueur / 2; y += 0.05) points.push([-largeur / 2, y], [largeur / 2, y]);
+        return points;
+    }
+    cadre.updateMatrixWorld(true);
+    const point = new Vector3();
+    for (const maille of maillesDe(cadre)) {
+        for (const vu of vuDeFace(maille.geometry)) {
+            point.copy(vu).applyMatrix4(maille.matrixWorld);
+            points.push([point.x * 100, point.y * 100]);
+        }
+    }
+    return points;
 }
 
 /** Longueur de tissu à partir de laquelle le velours peut rentrer sous la coiffe. */
@@ -149,12 +207,18 @@ export function poserOfficiels(
         ...composition.ordres.map((ordre) => monterOrdre(etabli.fabrique, ordre)),
     ].filter((x) => x !== null);
     const libre = zoneOfficielle(etabli, composition.villes, couverts);
-    const { echelle, places } = ranger(officiels, libre, (distance) => coiffe.rayon(distance));
+    const exemplaires = new Map<string, number>();
+    const encombrements = officiels.map((officiel) => {
+        const rang = (exemplaires.get(officiel.cle) ?? 0) + 1;
+        exemplaires.set(officiel.cle, rang);
+        return { contour: contourDe(officiel), nom: `${officiel.cle} ${rang}`, droit: officiel.droit };
+    });
+    const { echelle, places } = ranger(encombrements, libre, (distance) => coiffe.rayon(distance));
     const absents: string[] = [];
     officiels.forEach(({ cle, cadre, largeur, longueur, imprime, cale }, i) => {
         const place = places[i];
         if (!place) return absents.push(cle);
-        const { angle, distance } = place;
+        const { angle, distance, penche } = place;
         const [l, h] = [largeur * echelle, longueur * echelle];
         cadre.scale.setScalar(echelle);
         if (imprime) coudreImprime(etabli, { cle, imprime, cale }, place, [l, h], echelle);
@@ -162,7 +226,7 @@ export function poserOfficiels(
             etabli.poser(
                 cle,
                 cadre,
-                coiffe.asseoir(angle, coiffe.rayonSurPatron(distance), l / 100, h / 100, 0, cale),
+                coiffe.asseoir(angle, coiffe.rayonSurPatron(distance), l / 100, h / 100, penche, cale),
             );
         }
         // En plusieurs exemplaires, la vue tourne vers le premier
