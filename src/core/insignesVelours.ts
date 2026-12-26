@@ -15,6 +15,8 @@ export interface InsigneVelours {
     avec?: string;
     /** Un seul insigne par famille. */
     famille?: string;
+    /** Porté autant de fois qu'il a été reçu. */
+    plusieurs?: boolean;
     /** Porté sur le circulaire, avant les initiales. */
     circulaire?: boolean;
     /** Le code le met sur le circulaire sans dire où. */
@@ -112,12 +114,14 @@ export const GROUPES: GroupeInsignes[] = [
                 nom: "Tête de taureau sur ruban rose",
                 sens: "Géniteur d'une fille",
                 ruban: C.roseClair,
+                plusieurs: true,
             },
             taureauGarcon: {
                 piece: "Taureau",
                 nom: "Tête de taureau sur ruban bleu",
                 sens: "Géniteur d'un garçon",
                 ruban: C.bleuVif,
+                plusieurs: true,
             },
             voilier: { piece: "Voilier", nom: "Voilier", sens: "Amour de la navigation", taille: 1.35 },
             faux: {
@@ -132,11 +136,11 @@ export const GROUPES: GroupeInsignes[] = [
         titre: "Décernés par le ou la partenaire",
         precision: "Décerné par le ou la partenaire",
         insignes: {
-            epee: { piece: "Epee", nom: "Épée", sens: "Fin baiseur" },
-            orchidee: { piece: "Orchidee", nom: "Orchidée", sens: "Fine baiseuse", amiens: true },
-            fleche: { piece: "Fleche", nom: "Flèche", sens: "Éjaculateur précoce" },
-            lime: { piece: "Lime", nom: "Lime", sens: "Acte laborieux et difficile" },
-            escargot: { piece: "Escargot", nom: "Escargot", sens: "Lent à la tâche" },
+            epee: { piece: "Epee", nom: "Épée", sens: "Fin baiseur", plusieurs: true },
+            orchidee: { piece: "Orchidee", nom: "Orchidée", sens: "Fine baiseuse", amiens: true, plusieurs: true },
+            fleche: { piece: "Fleche", nom: "Flèche", sens: "Éjaculateur précoce", plusieurs: true },
+            lime: { piece: "Lime", nom: "Lime", sens: "Acte laborieux et difficile", plusieurs: true },
+            escargot: { piece: "Escargot", nom: "Escargot", sens: "Lent à la tâche", plusieurs: true },
         },
     },
     {
@@ -159,9 +163,19 @@ export const GROUPES: GroupeInsignes[] = [
                 envers: true,
                 famille: "bacchus",
             },
-            bordeaux: { piece: "Bordeaux", nom: "Bouteille de bordeaux", sens: "Cuite certifiée" },
-            champagne: { piece: "Champagne", nom: "Bouteille de champagne", sens: "Coma éthylique certifié" },
-            chauveSouris: { piece: "Chauve_souris", nom: "Chauve-souris", sens: "Nuit blanche pour motif associatif" },
+            bordeaux: { piece: "Bordeaux", nom: "Bouteille de bordeaux", sens: "Cuite certifiée", plusieurs: true },
+            champagne: {
+                piece: "Champagne",
+                nom: "Bouteille de champagne",
+                sens: "Coma éthylique certifié",
+                plusieurs: true,
+            },
+            chauveSouris: {
+                piece: "Chauve_souris",
+                nom: "Chauve-souris",
+                sens: "Nuit blanche pour motif associatif",
+                plusieurs: true,
+            },
             coq: { piece: "Coq", nom: "Coq", sens: "Grande gueule sachant l'ouvrir" },
             cor: { piece: "Cor", nom: "Cor de chasse", sens: "Chasseur devant l'éternel" },
             cordonBleu: {
@@ -176,25 +190,27 @@ export const GROUPES: GroupeInsignes[] = [
                 nom: "Lime sur ruban noir",
                 sens: "Non-respect envers un Grand Maître",
                 ruban: C.noir,
+                plusieurs: true,
             },
             pachyderme: { piece: "Pachyderme", nom: "Pachyderme", sens: "Personne lourde" },
             parapluieOuvert: {
                 piece: "Parapluie_ouvert",
                 nom: "Parapluie ouvert, à l'endroit",
                 sens: "A vomi sur sa faluche",
+                plusieurs: true,
             },
             parapluieFerme: {
                 piece: "Parapluie_envers",
                 nom: "Parapluie fermé, à l'endroit",
                 sens: "A vomi dans sa faluche",
                 envers: true,
-                famille: "parapluie",
+                plusieurs: true,
             },
             parapluieEnvers: {
                 piece: "Parapluie_envers",
                 nom: "Parapluie fermé, à l'envers",
                 sens: "A vomi dans sa faluche, puis l'a remise sur la tête",
-                famille: "parapluie",
+                plusieurs: true,
             },
             poule: { piece: "Poule", nom: "Poule", sens: "Personne chaude" },
             epingle: {
@@ -203,9 +219,15 @@ export const GROUPES: GroupeInsignes[] = [
                 sens: "Blâme",
                 ruban: C.noir,
                 metal: "argent",
+                plusieurs: true,
             },
             singe: { piece: "Singe", nom: "Singe", sens: "Quémandeur d'insignes" },
-            sou: { piece: "Sou", nom: "Sou troué", sens: "Nuit passée au poste pour motif estudiantin" },
+            sou: {
+                piece: "Sou",
+                nom: "Sou troué",
+                sens: "Nuit passée au poste pour motif estudiantin",
+                plusieurs: true,
+            },
             volant: { piece: "Volant", nom: "Volant", sens: "Conducteur de fin de soirée (SAM)" },
             lyreMort: {
                 piece: "Lyre",
@@ -294,6 +316,9 @@ export const GROUPES: GroupeInsignes[] = [
         },
     },
 ];
+
+/** Exemplaires d'un même insigne. */
+export const EXEMPLAIRES_MAX = 9;
 
 export const INSIGNES: Record<string, InsigneVelours & { precision?: string }> = Object.fromEntries(
     GROUPES.flatMap(({ precision, insignes }) =>

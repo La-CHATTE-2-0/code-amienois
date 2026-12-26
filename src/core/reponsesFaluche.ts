@@ -100,6 +100,8 @@ export interface Reponses extends Etudes {
     cousueBizut: boolean;
     guerre: boolean;
     insignes: string[];
+    /** Exemplaires des insignes portés plus d'une fois, « hache » pour les prises de guerre. */
+    nombres: Record<string, number>;
     grelot: string;
     grelotFiliere: string;
     ordres: string[];
@@ -167,6 +169,7 @@ export const reponsesVierges = (): Reponses => ({
     cousueBizut: false,
     guerre: false,
     insignes: [],
+    nombres: {},
     grelot: "",
     grelotFiliere: "",
     ordres: [],

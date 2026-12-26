@@ -184,6 +184,20 @@ describe("velours", () => {
         }
     });
 
+    it("chaque insigne qui se cumule a son propre nombre, et une seule ligne", () => {
+        const { officiels, lignes } = exemple({
+            insignes: ["champagne", "bordeaux", "ancre"],
+            nombres: { champagne: 3, bordeaux: 2, hache: 2, ancre: 5, epee: 4 },
+        });
+        const fois = (cle: string) => cles(officiels).filter((x) => x === cle).length;
+        expect(["ins_champagne", "ins_bordeaux", "hache"].map(fois)).toEqual([3, 2, 2]);
+        // L'ancre ne se cumule pas, l'épée n'est pas cochée
+        expect(["ins_ancre", "ins_epee"].map(fois)).toEqual([1, 0]);
+        expect(lignes.filter(({ cle }) => cle === "ins_champagne").map(({ quoi }) => quoi)).toEqual([
+            "Bouteille de champagne ×3",
+        ]);
+    });
+
     it("le potager n'est pas proposé", () => {
         for (const { nom } of Object.values(INSIGNES)) {
             expect(nom).not.toMatch(/navet|poireau|tomate|betterave|chou-|choux|carotte/i);

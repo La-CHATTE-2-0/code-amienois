@@ -30,6 +30,14 @@ describe("liste de courses", () => {
         });
     });
 
+    it("compte chaque exemplaire d'un insigne", () => {
+        const insignes = ["champagne", "bordeaux"];
+        expect(nombres({ insignes, nombres: { champagne: 3 } })).toMatchObject({
+            "Bouteille de champagne": 3,
+            "Bouteille de bordeaux": 1,
+        });
+    });
+
     it("compte les lettres répétées d'une devise", () => {
         expect(nombres({ devise: "Dura lex sed lex" })).toMatchObject({
             "Lettre E, petit modèle": 3,

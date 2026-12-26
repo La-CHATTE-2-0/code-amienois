@@ -36,7 +36,8 @@ const remplie = (): Reponses => ({
         .map((nom) => ({ ...associationVierge(), nom, role: "membre", de: "19", a: 2021 })),
     elus: Object.keys(ELUS),
     devise: "Dura lex sed lex",
-    insignes: ["cochon"].filter((cle) => INSIGNES[cle]),
+    insignes: ["epee", "champagne", "bordeaux"],
+    nombres: { hache: 2, epee: 9, champagne: 3 },
     ordres: Object.keys(ORDRES),
 });
 /** Fichier au bon format, avec ces réponses-là. */
@@ -56,7 +57,8 @@ describe("fichier d'une faluche", () => {
         // Une réponse sans règle resterait vierge : toutes doivent être signalées quand elles sont fausses
         for (const cle of Object.keys(reponsesVierges())) {
             expect(
-                lireFaluche(fichier({ [cle]: { faux: true } })).incomplet || ["fois", "signes"].includes(cle),
+                lireFaluche(fichier({ [cle]: { faux: true } })).incomplet ||
+                    ["fois", "signes", "nombres"].includes(cle),
                 cle,
             ).toBe(true);
         }
@@ -84,6 +86,7 @@ describe("fichier d'une faluche", () => {
                 signes: { 1: { major: "oui", etranger: "Atlantide" } },
                 villeEtude: "Atlantide",
                 insignes: ["toString", 12, null],
+                nombres: { epee: 1e9, hache: "2", ancre: 3, lime: 2 },
                 assos: Array.from({ length: 500 }, () => ({ nom: "AEPA" })),
                 devise: "<img src=x onerror=alert(1)>".repeat(50),
                 bacAnnee: "201",
@@ -94,6 +97,7 @@ describe("fichier d'une faluche", () => {
         expect(incomplet).toBe(true);
         expect(reponses).toMatchObject({ filiere: "", annee: 0, fois: { 2: 2 }, villeEtude: "", insignes: [] });
         expect([reponses.prive, reponses.bacAnnee, reponses.signes]).toEqual([false, "", { 1: {} }]);
+        expect(reponses.nombres).toEqual({ lime: 2 });
         expect(reponses.assos).toHaveLength(ASSOS_MAX);
         expect(reponses.devise).toHaveLength(48);
         expect(reponses).not.toHaveProperty("inconnu");

@@ -20,16 +20,16 @@ export interface Rangement {
 const PAS_DISTANCE = 0.1;
 const PAS_ANGLE = 0.4;
 const [ANGLE_MIN, ANGLE_MAX] = [-30, 85];
-const [DISTANCE_MIN, DISTANCE_MAX] = [4, 17];
+const [DISTANCE_MIN, DISTANCE_MAX] = [4, 18.6];
 /** Milieu de la partie officielle : les insignes se rangent autour. */
 const ANGLE_MILIEU = 31;
 /** Écart entre deux insignes, en cm. */
 const MARGE = 0.22;
-/** Échelle des insignes et distance du bord, de la meilleure à la plus serrée. */
-const ESSAIS = [
-    { echelle: 1, bord: 15.6 },
-    ...[1, 0.92, 0.84, 0.76, 0.68, 0.6, 0.52].map((echelle) => ({ echelle, bord: 16.6 })),
-];
+/** Bas des insignes quand une seule rangée suffit. */
+const RANGEE = 15.6;
+/** Sinon, bas de la première rangée : il en faut une autre dessous, puis d'autres dessus. */
+const PREMIERE = 15.2;
+const ECHELLES = [1, 0.96, 0.92, 0.88, 0.84, 0.8, 0.76, 0.72, 0.68, 0.64, 0.6, 0.56, 0.52];
 
 /** Cases occupées du velours, avec leur somme par rang pour tester vite une place. */
 class Damier {
@@ -104,31 +104,41 @@ export function ranger(
         insignes.map((_, i) => i).sort((a, b) => mesure(insignes[b]) - mesure(insignes[a]) || a - b),
     );
 
-    /** Première place libre, du bord vers le centre et du milieu vers les côtés. */
-    const placer = (largeur: number, longueur: number, bord: number): Place | null => {
+    const rangDe = (distance: number) => Math.round((distance - DISTANCE_MIN) / PAS_DISTANCE);
+    /** Rangs du bas des insignes : la première rangée, puis du bord vers elle, puis d'elle vers le centre. */
+    const etages = [rangDe(PREMIERE), ...Array.from({ length: nu.rangs }, (_, i) => nu.rangs - 1 - i)];
+    const essais = [{ echelle: 1, bas: [rangDe(RANGEE)] }, ...ECHELLES.map((echelle) => ({ echelle, bas: etages }))];
+
+    /** Première place libre, dans l'ordre de ces rangs et du milieu vers les côtés. */
+    const placer = (largeur: number, longueur: number, bas: number[]): Place | null => {
         const hauteur = Math.ceil(longueur / PAS_DISTANCE);
         const demi = (rang: number) => Math.ceil(largeur * demis[rang]);
-        for (let haut = Math.floor((bord - DISTANCE_MIN) / PAS_DISTANCE); haut >= hauteur; haut--) {
-            const rangs = Array.from({ length: hauteur + 1 }, (_, i) => haut - hauteur + i);
+        for (const bord of bas) {
+            if (bord < hauteur) continue;
+            const rangs = Array.from({ length: hauteur + 1 }, (_, i) => bord - hauteur + i);
             const colonne = colonnes.find((j) => rangs.every((i) => damier.estLibre(i, j, demi(i))));
             if (colonne === undefined) continue;
             for (const i of rangs) damier.occuper(i, colonne, demi(i));
-            return { angle: angleDe(colonne), distance: distanceDe(haut - hauteur / 2) };
+            return { angle: angleDe(colonne), distance: distanceDe(bord - hauteur / 2) };
         }
         return null;
     };
 
     let mieux: Rangement = { echelle: 1, places: [] };
     let poses = -1;
-    for (const { echelle, bord } of ESSAIS) {
+    for (const { echelle, bas } of essais) {
         for (const ordre of ordres) {
             damier.copier(nu);
             const places: Rangement["places"] = insignes.map(() => null);
+            let manquants = 0;
             for (const i of ordre) {
+                // Cet essai ne fera pas mieux qu'un autre
+                if (insignes.length - manquants <= poses) break;
                 const { largeur, longueur } = insignes[i];
-                places[i] = placer(largeur * echelle + MARGE, longueur * echelle + MARGE, bord);
+                places[i] = placer(largeur * echelle + MARGE, longueur * echelle + MARGE, bas);
+                if (!places[i]) manquants++;
             }
-            const nombre = places.filter(Boolean).length;
+            const nombre = insignes.length - manquants;
             if (nombre > poses) {
                 mieux = { echelle, places };
                 poses = nombre;

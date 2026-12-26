@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { enableAutoUnmount, mount, type VueWrapper } from "@vue/test-utils";
+import { reactive } from "vue";
 import FormulaireFaluche from "../../../src/components/faluche3d/composer/FormulaireFaluche.vue";
 import LectureComposee from "../../../src/components/faluche3d/composer/LectureComposee.vue";
 import OuTrouver from "../../../src/components/faluche3d/composer/OuTrouver.vue";
@@ -179,6 +180,28 @@ describe("formulaire", () => {
         expect(modelValue.parcours.map(({ quand }) => quand)).toEqual(["avant", "apres", "double", "apres"]);
         await bouton("Retirer cette filière").trigger("click");
         expect(modelValue.parcours.map(({ filiere }) => filiere)).toEqual(["droit", "psychologie", ""]);
+    });
+
+    it("un insigne qui se cumule a un nombre, remis à un quand on le décoche", async () => {
+        const modelValue = reactive({ ...reponsesVierges(), insignes: ["champagne", "ancre"], guerre: true });
+        const wrapper = mount(FormulaireFaluche, { props: { modelValue } });
+        for (const titre of wrapper.findAll(".v-expansion-panel-title")) await titre.trigger("click");
+        for (const titre of wrapper.findAll(".v-expansion-panels .v-expansion-panels .v-expansion-panel-title")) {
+            if (!titre.classes("v-expansion-panel-title--active")) await titre.trigger("click");
+        }
+        const nombre = (nom: string) => wrapper.find(`[aria-label="Nombre : ${nom}"]`);
+        const plus = (nom: string) => nombre(nom).find('[aria-label="Un de plus"]').trigger("click");
+        expect(nombre("Ancre").exists()).toBe(false);
+        await plus("Bouteille de champagne");
+        await plus("Bouteille de champagne");
+        await plus("Prises de guerre");
+        expect(modelValue.nombres).toEqual({ champagne: 3, hache: 2 });
+        await nombre("Bouteille de champagne").find('[aria-label="Un de moins"]').trigger("click");
+        expect(modelValue.nombres.champagne).toBe(2);
+
+        const champagne = wrapper.findAll(".v-checkbox").find((x) => x.text().includes("Bouteille de champagne"))!;
+        await champagne.find("input").setValue(false);
+        expect(modelValue).toMatchObject({ insignes: ["ancre"], nombres: { hache: 2 } });
     });
 
     it("cocher un insigne remplace celui de la même famille", async () => {

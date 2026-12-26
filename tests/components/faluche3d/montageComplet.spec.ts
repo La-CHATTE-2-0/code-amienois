@@ -109,6 +109,17 @@ describe("montage d'une faluche avec les vrais modèles", () => {
         expect(insignes.filter((cle) => pleine.pieces.has(cle))).toEqual([]);
     });
 
+    it("chaque exemplaire d'un insigne a sa place, sans toucher les autres", async () => {
+        const { pieces, ajustements } = await montage({ insignes: ["champagne"], nombres: { champagne: 4, hache: 3 } });
+        expect(ajustements.absents).toEqual([]);
+        expect(pieces.get("ins_champagne")!.rigides).toHaveLength(4);
+        const places = ["ins_champagne", "hache"].flatMap((cle) =>
+            pieces.get(cle)!.rigides.map(({ poses }) => new Vector3().setFromMatrixPosition(poses[0])),
+        );
+        const ecarts = places.flatMap((a, i) => places.slice(i + 1).map((b) => a.distanceTo(b)));
+        expect(Math.min(...ecarts)).toBeGreaterThan(0.008);
+    });
+
     it("les rubans d'association s'affinent quand ils sont nombreux", async () => {
         const largeur = async (n: number) => {
             const { pieces } = await montage({ assos: assos(n), elus: [], devise: "" });

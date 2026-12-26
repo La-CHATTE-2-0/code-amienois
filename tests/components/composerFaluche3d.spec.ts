@@ -95,7 +95,19 @@ describe("rangement des insignes du velours", () => {
     const rayon = (distance: number) => Math.min(distance, 13.7);
     const libre = (angle: number, distance: number) => angle > -5 && angle < 60 && distance > 6;
 
-    it.each([1, 6, 15, 60])("%i insignes ne se chevauchent pas", (nombre) => {
+    it("une rangée tant qu'elle suffit, puis tout le velours, dessous compris", () => {
+        const bas = (nombre: number) => {
+            const insignes = Array.from({ length: nombre }, () => ({ largeur: 1.5, longueur: 2 }));
+            const { echelle, places } = ranger(insignes, libre, rayon);
+            return places.map((place) => place!.distance + echelle);
+        };
+        expect(new Set(bas(4)).size).toBe(1);
+        const rangees = bas(20);
+        expect(Math.max(...rangees)).toBeGreaterThan(bas(4)[0] + 1);
+        expect(Math.min(...rangees)).toBeLessThan(bas(4)[0] - 1);
+    });
+
+    it.each([1, 6, 15, 90])("%i insignes ne se chevauchent pas", (nombre) => {
         const insignes = Array.from({ length: nombre }, (_, i) => ({
             largeur: 1.2 + (i % 5) * 0.4,
             longueur: 1 + (i % 7) * 0.35,
@@ -103,7 +115,7 @@ describe("rangement des insignes du velours", () => {
         const { echelle, places } = ranger(insignes, libre, rayon);
         const poses = places.flatMap((place, i) => (place ? [{ ...place, ...insignes[i] }] : []));
         if (nombre <= 6) expect(poses).toHaveLength(nombre);
-        if (nombre === 60) expect(poses.length).toBeLessThan(nombre);
+        if (nombre === 90) expect(poses.length).toBeLessThan(nombre);
         for (const [i, a] of poses.entries()) {
             for (const b of poses.slice(i + 1)) {
                 if (Math.abs(a.distance - b.distance) >= ((a.longueur + b.longueur) / 2) * echelle) continue;
