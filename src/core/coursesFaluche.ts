@@ -1,8 +1,9 @@
 import { type Article, articleDrapeau, articleEcusson, articleInsigne, articleRuban } from "./boutiques";
 import type { Composition } from "./compositionFaluche";
 import { COULEURS, type Matiere, type Metal } from "./couleursFaluche";
+import { ATTACHES, FERMETURES } from "./secuFaluche";
 
-export type Rayon = "insignes" | "lettres" | "rubans" | "ecussons";
+export type Rayon = "insignes" | "lettres" | "rubans" | "ecussons" | "secu";
 export interface Achat {
     article: Article;
     rayon: Rayon;
@@ -108,6 +109,13 @@ export function listeCourses(c: Composition): Achat[] {
         if (sorte === "charlottes") ajouter("insignes", sansLien("Nœud noir"));
         for (const metal of grelots) ajouter("insignes", sansLien(metal === "or" ? "Grelot doré" : "Grelot argenté"));
         if (sorte === "grelot") ajouter("rubans", sansLien("Cordelettes du Grelot"));
+    }
+
+    if (c.secu) {
+        const fermeture = FERMETURES[c.secu.fermeture];
+        // La seconde fermeture ferme la boucle de la chaîne
+        const pieces = [ATTACHES[c.secu.attache], { nom: "Chaîne en métal" }, fermeture, fermeture];
+        for (const { nom, achat } of pieces) ajouter("secu", sansLien(achat ?? nom));
     }
     return [...achats.values()];
 }

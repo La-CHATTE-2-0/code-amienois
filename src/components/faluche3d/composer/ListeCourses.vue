@@ -11,6 +11,7 @@ const RAYONS: Record<Rayon, string> = {
     insignes: "Insignes",
     lettres: "Lettres et chiffres",
     ecussons: "Écussons",
+    secu: "Sécu",
 };
 const achats = computed(() => listeCourses(props.composition));
 const rayons = computed(() =>

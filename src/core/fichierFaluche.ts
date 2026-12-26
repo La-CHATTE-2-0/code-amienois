@@ -17,6 +17,7 @@ import {
     type SignesAnnee,
     villeVierge,
 } from "./reponsesFaluche";
+import { ATTACHES, FERMETURES } from "./secuFaluche";
 import { VILLES } from "./villesFaluche";
 
 const FORMAT = "faluche-code-amienois";
@@ -190,6 +191,8 @@ const lireReponses = objet<Reponses>(reponsesVierges, {
     grelot: cleDe(GRELOTS),
     grelotFiliere: cleDe(FILIERES),
     ordres: clesDe(ORDRES),
+    secu: cleDe(ATTACHES),
+    secuFermeture: parmi(...Object.keys(FERMETURES)),
 });
 
 /** Le formulaire ne laisse cocher qu'un insigne par famille. */

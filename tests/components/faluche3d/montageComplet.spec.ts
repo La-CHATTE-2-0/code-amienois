@@ -14,6 +14,7 @@ import {
     reponsesMaraicheh,
     reponsesVierges,
 } from "../../../src/core/reponsesFaluche";
+import { ATTACHES, FERMETURES } from "../../../src/core/secuFaluche";
 import { preparerOutils, simulerPinceau, simulerReseau } from "../../helpers/faluche3d";
 import { reponsesExemple } from "../../helpers/reponses";
 
@@ -40,6 +41,21 @@ const assos = (nombre: number) =>
         .map((nom) => ({ ...associationVierge(), nom, role: "membre", de: 2018, a: 2021 }));
 const signes = { major: true, rattrapage: true, alternance: true, equivalence: true, quille: true, sabbatique: true };
 
+const circulairePlein: Partial<Reponses> = {
+    ...{
+        filiere: "sciences",
+        annee: 8,
+        surnom: "Le Maraicheh",
+        diplomes: [3, 5, 8],
+        fois: { 2: 3, 4: 2 },
+        las: [1, 2],
+    },
+    parcours: [
+        { ...autresEtudesVierges(), quand: "apres", filiere: "droit", annee: 5, prive: true },
+        { ...autresEtudesVierges(), quand: "apres", filiere: "medecine", annee: 4 },
+        { ...autresEtudesVierges(), quand: "double", filiere: "arts", annee: 2 },
+    ],
+};
 const CAS: Record<string, Partial<Reponses>> = {
     vierge: reponsesVierges(),
     exemple: {},
@@ -60,21 +76,7 @@ const CAS: Record<string, Partial<Reponses>> = {
             annee: 2,
         })),
     },
-    "circulaire plein": {
-        ...{
-            filiere: "sciences",
-            annee: 8,
-            surnom: "Le Maraicheh",
-            diplomes: [3, 5, 8],
-            fois: { 2: 3, 4: 2 },
-            las: [1, 2],
-        },
-        parcours: [
-            { ...autresEtudesVierges(), quand: "apres", filiere: "droit", annee: 5, prive: true },
-            { ...autresEtudesVierges(), quand: "apres", filiere: "medecine", annee: 4 },
-            { ...autresEtudesVierges(), quand: "double", filiere: "arts", annee: 2 },
-        ],
-    },
+    "circulaire plein": circulairePlein,
     "plusieurs villes": {
         villes: [
             { nom: "Lille", quand: "avant", annee: 2015 },
@@ -89,6 +91,11 @@ const CAS: Record<string, Partial<Reponses>> = {
         evequeRetraite: true,
     },
     bourreau: { role: "bourreau", bourreau: Object.keys(BOURREAUX)[0] },
+    ...Object.fromEntries(
+        Object.keys(ATTACHES).flatMap((secu) =>
+            Object.keys(FERMETURES).map((secuFermeture) => [`sécu ${secu} ${secuFermeture}`, { secu, secuFermeture }]),
+        ),
+    ),
     grelot: { grelot: Object.keys(GRELOTS)[0], grelotFiliere: "droit", ordres: ["buffalo"] },
     ...Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`${n} associations`, { assos: assos(n), parfait: true }])),
     "associations et devise": { assos: assos(4), devise: "In vino veritas" },
@@ -126,7 +133,7 @@ describe("montage d'une faluche avec les vrais modèles", () => {
 
     it("circulaire plein : la suite pend au bout, dans l'ordre de lecture", async () => {
         expect((await montage({})).ajustements.deborde).toBe(false);
-        const { composition, pieces, ajustements } = await montage(CAS["circulaire plein"]);
+        const { composition, pieces, ajustements } = await montage(circulairePlein);
         expect(ajustements.deborde).toBe(true);
         const hauteurs = composition.circulaire.groupes.map(
             ({ cle }) => new Box3().setFromObject(pieces.get(cle)!.groupe).getCenter(new Vector3()).z,
@@ -157,6 +164,16 @@ describe("montage d'une faluche avec les vrais modèles", () => {
         expect(bouts[2].bas).toBeLessThanOrEqual(bouts[1].bas + 0.001);
         expect(bouts[2].bas).toBeGreaterThan(-0.236);
         expect(bouts[2].phi).toBeCloseTo(bouts[1].phi!, 0);
+    });
+
+    it("la sécu ne descend pas sous le socle, et vient après le bout du circulaire qui pend", async () => {
+        const { pieces } = await montage({ secu: "sangle", secuFermeture: "mousqueton" });
+        expect(new Box3().setFromObject(pieces.get("secu")!.groupe).min.z).toBeGreaterThan(-0.236);
+        const pleine = await montage({ ...circulairePlein, secu: "oeillet" });
+        const { cle } = pleine.composition.circulaire.groupes[pleine.composition.circulaire.groupes.length - 1];
+        const ecart = (pleine.pieces.get("secu")!.phi! - pleine.pieces.get(cle)!.phi! + 360) % 360;
+        expect(ecart).toBeGreaterThan(8);
+        expect(ecart).toBeLessThan(30);
     });
 
     it("la croix d'un ancien reste à droite, même avec un surnom", async () => {

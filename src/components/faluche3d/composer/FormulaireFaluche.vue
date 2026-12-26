@@ -7,6 +7,7 @@ import { BOURREAUX, bourreauDe, CROIX, croixDe, GRELOTS, ORDRES, ROLES_ACTIFS } 
 import { FILIERES } from "../../../core/filieres";
 import { GROUPES, INSIGNES } from "../../../core/insignesVelours";
 import { associationVierge, type Reponses, villeVierge } from "../../../core/reponsesFaluche";
+import { ATTACHES, FERMETURES } from "../../../core/secuFaluche";
 import { VILLES } from "../../../core/villesFaluche";
 import { chercher, choix, choixNommes } from "./choix";
 import EtudesFaluche from "./EtudesFaluche.vue";
@@ -458,6 +459,24 @@ const defauts = {
                                 >
                             </template>
                         </v-checkbox>
+                    </v-expansion-panel-text>
+                </v-expansion-panel>
+
+                <v-expansion-panel title="Sécu">
+                    <v-expansion-panel-text>
+                        <div class="formulaire__grille">
+                            <v-select
+                                v-model="reponses.secu"
+                                :items="choixNommes(ATTACHES, 'Aucune')"
+                                label="Attache"
+                            />
+                            <v-select
+                                v-if="reponses.secu"
+                                v-model="reponses.secuFermeture"
+                                :items="choixNommes(FERMETURES)"
+                                label="Fermeture"
+                            />
+                        </div>
                     </v-expansion-panel-text>
                 </v-expansion-panel>
             </v-expansion-panels>

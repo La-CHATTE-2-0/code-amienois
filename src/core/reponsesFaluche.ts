@@ -105,6 +105,9 @@ export interface Reponses extends Etudes {
     grelot: string;
     grelotFiliere: string;
     ordres: string[];
+    /** Attache de la sécu, vide sans sécu, puis ce qui ferme la chaîne. */
+    secu: string;
+    secuFermeture: string;
 }
 
 const etudesVierges = (): Etudes => ({
@@ -173,6 +176,8 @@ export const reponsesVierges = (): Reponses => ({
     grelot: "",
     grelotFiliere: "",
     ordres: [],
+    secu: "",
+    secuFermeture: "maillon",
 });
 
 /** Faluche de Le MaraiCHEH : seulement ce que montre et explique la page « Lire une faluche ». */

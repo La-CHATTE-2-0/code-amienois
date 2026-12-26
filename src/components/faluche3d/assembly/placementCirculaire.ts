@@ -50,6 +50,8 @@ export interface PlacementCirculaire {
     /** Angle de chaque ruban pendu : croix, bourreau, évêque. */
     pendus: Map<string, number>;
     bout: BoutPendant | null;
+    /** Angle de la sécu. */
+    secu: number;
 }
 
 interface Pendu {
@@ -81,6 +83,9 @@ const PHI_ACTIF = 186;
 const PHI_RETRAITE = 354;
 /** Le front : milieu de l'avant. */
 const FRONT = 90;
+const ARRIERE = 270;
+/** Demi-largeur de la sécu en degrés, avec une marge. */
+const DEMI_SECU = 6;
 
 const somme = (valeurs: Iterable<number>) => [...valeurs].reduce((s, x) => s + x, 0);
 
@@ -217,11 +222,23 @@ export function placerCirculaire(composition: Composition, fabrique: Fabrique, t
         [-360, 0, 360].some((t) => a + t > phi - demi && de + t < phi + demi);
     const essais = [0, 4, -4, 8, -8, 12, -12, 16, -16, 20, -20];
 
+    /**
+     * Juste après le bout qui pend, sinon à l'arrière. Un œillet perce le circulaire :
+     * il se met au plus près dans le vide entre la fin et le début.
+     */
+    const placerSecu = (places: GroupePlace[], bout: BoutPendant | null) => {
+        if (bout) return (bout.phi + DEMI_BOUT + places[0].de + 360) / 2;
+        if (composition.secu?.attache !== "oeillet" || !places.length) return ARRIERE;
+        const [debut, fin] = [places[places.length - 1].a + DEMI_SECU, places[0].de + 360 - DEMI_SECU];
+        return Math.max(debut, Math.min(fin, ARRIERE));
+    };
+
     /** Pose les rubans pendus sur du ruban nu. Rend le premier qui n'a pas de place. */
     const suspendre = (): Pendu | undefined => {
         const places = placer();
         const bout = placerBout();
         for (const x of pendus) if (x.trou) x.phi = milieu(places, x.trou);
+        const secu = placerSecu(places, bout);
         for (const [rang, x] of pendus.entries()) {
             if (x.trou || x.force) continue;
             const autres = pendus.filter((y, i) => y !== x && (y.trou || i < rang));
@@ -229,6 +246,7 @@ export function placerCirculaire(composition: Composition, fabrique: Fabrique, t
                 ...places.map(({ de, a }) => [de, a]),
                 ...autres.map((y) => [y.phi - y.demi, y.phi + y.demi]),
                 ...(bout ? [[bout.phi - DEMI_BOUT, bout.phi + DEMI_BOUT]] : []),
+                ...(composition.secu ? [[secu - DEMI_SECU, secu + DEMI_SECU]] : []),
             ];
             const phi = [...essais, ...(x.droite ? [-24, -28, -32, -36, -40] : [])]
                 .map((decalage) => x.but + decalage)
@@ -253,11 +271,14 @@ export function placerCirculaire(composition: Composition, fabrique: Fabrique, t
             regler();
         } else coince.force = true;
     }
+    const places = placer();
+    const bout = placerBout();
     return {
-        groupes: placer(),
+        groupes: places,
         echelle,
         depart,
         pendus: new Map(pendus.map(({ cle, phi }) => [cle, phi])),
-        bout: placerBout(),
+        bout,
+        secu: placerSecu(places, bout),
     };
 }
