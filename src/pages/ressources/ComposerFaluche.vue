@@ -8,6 +8,14 @@ import LectureComposee from "../../components/faluche3d/LectureComposee.vue";
 import { composer } from "../../core/compositionFaluche";
 import { type Reponses, reponsesExemple, reponsesVierges } from "../../core/reponsesFaluche";
 
+/** Boutons neutres : l'or du site marque seulement ce qui est choisi. */
+const defauts = {
+    VBtn: { color: "on-surface" },
+    VExpansionPanel: { elevation: 0 },
+    VChip: { variant: "outlined" },
+    VChipGroup: { variant: "outlined" },
+};
+
 const reponses = ref<Reponses>(reponsesVierges());
 const composition = computed(() => composer(reponses.value));
 const choisie = ref("");
@@ -35,53 +43,69 @@ const pieceTouchee = computed({
 </script>
 
 <template>
-    <v-container>
-        <p class="text-medium-emphasis">
-            Réponds au formulaire : ta faluche se monte en 3D selon le code amiénois, avec le sens de chaque ruban et de
-            chaque insigne. Touche une pièce pour savoir où la trouver.
-        </p>
-        <FichierFaluche class="my-3" :reponses="reponses" @ouvrir="(lues) => remplacer(lues, reponses)" />
+    <!-- Le conteneur reste à la racine : la transition entre les pages a besoin d'un seul élément -->
+    <v-container class="page-composer">
+        <v-defaults-provider :defaults="defauts">
+            <p class="text-medium-emphasis">
+                Réponds au formulaire : ta faluche se monte en 3D selon le code amiénois, avec le sens de chaque ruban
+                et de chaque insigne. Touche une pièce pour savoir où la trouver.
+            </p>
+            <FichierFaluche class="my-3" :reponses="reponses" @ouvrir="(lues) => remplacer(lues, reponses)" />
 
-        <div class="composer">
-            <div class="composer__scene d-print-none">
-                <FalucheComposee3D ref="faluche" v-model:choisie="pieceTouchee" :composition="composition" />
+            <div class="composer">
+                <div class="composer__scene d-print-none">
+                    <FalucheComposee3D ref="faluche" v-model:choisie="pieceTouchee" :composition="composition" />
+                </div>
+                <div class="composer__textes">
+                    <v-tabs v-model="onglet" grow color="secondary" class="mb-4 d-print-none">
+                        <v-tab value="formulaire">Formulaire</v-tab>
+                        <v-tab value="lecture">Lecture</v-tab>
+                    </v-tabs>
+                    <v-window v-model="onglet" :touch="false">
+                        <v-window-item value="formulaire" class="pt-2">
+                            <FormulaireFaluche v-model="reponses" />
+                            <div class="composer__actions">
+                                <v-btn variant="outlined" @click="remplacer(reponsesVierges(), reponses)"
+                                    >Tout réinitialiser</v-btn
+                                >
+                                <v-btn variant="outlined" @click="remplacer(reponsesExemple(), reponses)"
+                                    >Voir un exemple</v-btn
+                                >
+                                <v-btn v-if="precedentes" variant="text" @click="remplacer(precedentes, null)"
+                                    >Annuler</v-btn
+                                >
+                            </div>
+                        </v-window-item>
+                        <v-window-item value="lecture" eager>
+                            <LectureComposee
+                                :lignes="composition.lignes"
+                                :choisie="choisie"
+                                @choisir="(cle) => faluche?.montrer(cle)"
+                            />
+                        </v-window-item>
+                    </v-window>
+                </div>
             </div>
-            <div class="composer__textes">
-                <v-tabs v-model="onglet" grow class="mb-4 d-print-none">
-                    <v-tab value="formulaire">Formulaire</v-tab>
-                    <v-tab value="lecture">Lecture</v-tab>
-                </v-tabs>
-                <v-window v-model="onglet" :touch="false">
-                    <v-window-item value="formulaire" class="pt-2">
-                        <FormulaireFaluche v-model="reponses" />
-                        <div class="composer__actions">
-                            <v-btn variant="tonal" @click="remplacer(reponsesVierges(), reponses)"
-                                >Tout réinitialiser</v-btn
-                            >
-                            <v-btn variant="tonal" @click="remplacer(reponsesExemple(), reponses)"
-                                >Voir un exemple</v-btn
-                            >
-                            <v-btn v-if="precedentes" variant="text" @click="remplacer(precedentes, null)"
-                                >Annuler</v-btn
-                            >
-                        </div>
-                    </v-window-item>
-                    <v-window-item value="lecture" eager>
-                        <LectureComposee
-                            :lignes="composition.lignes"
-                            :choisie="choisie"
-                            @choisir="(cle) => faluche?.montrer(cle)"
-                        />
-                    </v-window-item>
-                </v-window>
-            </div>
-        </div>
 
-        <p class="composer__credit">Merci à GreenPeace Sciences Amiens pour cette page</p>
+            <p class="composer__credit">Merci à GreenPeace Sciences Amiens pour cette page</p>
+        </v-defaults-provider>
     </v-container>
 </template>
 
 <style scoped>
+/* Même filet que les cadres et les pastilles du site */
+.page-composer :deep(.v-btn--variant-outlined) {
+    border-color: rgba(var(--v-border-color), var(--v-border-opacity));
+}
+
+/* Le texte garde sa couleur : en or, il se lirait mal sur fond doré en thème clair */
+.page-composer :deep(.est-choisi),
+.page-composer :deep(.v-chip--selected) {
+    border-color: rgb(var(--v-theme-secondary));
+    background-image: linear-gradient(rgba(var(--v-theme-secondary), 0.18) 0 100%);
+    font-weight: 700;
+}
+
 .composer {
     display: grid;
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);

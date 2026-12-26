@@ -61,8 +61,10 @@ function ouvrir() {
 
 <template>
     <div class="fichier d-print-none">
-        <v-btn variant="tonal" prepend-icon="mdi-folder-open-outline" @click="champ?.click()">Ouvrir un fichier</v-btn>
-        <v-btn variant="tonal" prepend-icon="mdi-download" @click="enregistrer">Enregistrer</v-btn>
+        <v-btn variant="outlined" prepend-icon="mdi-folder-open-outline" @click="champ?.click()"
+            >Ouvrir un fichier</v-btn
+        >
+        <v-btn variant="outlined" prepend-icon="mdi-download" @click="enregistrer">Enregistrer</v-btn>
         <!-- Reçu par messagerie, un fichier JSON perd parfois son type : son contenu est vérifié à la lecture -->
         <input
             ref="champ"

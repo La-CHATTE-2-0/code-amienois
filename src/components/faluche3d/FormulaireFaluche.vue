@@ -168,7 +168,7 @@ const defauts = {
                             >
                         </div>
                         <v-btn
-                            variant="tonal"
+                            variant="outlined"
                             prepend-icon="mdi-plus"
                             @click="reponses.parcours.push(autresEtudesVierges())"
                         >
@@ -218,7 +218,7 @@ const defauts = {
                             </div>
                             <v-btn
                                 v-if="reponses.villes.length < VILLES_PLUS"
-                                variant="tonal"
+                                variant="outlined"
                                 prepend-icon="mdi-plus"
                                 class="mt-3"
                                 @click="reponses.villes.push(villeVierge())"
@@ -245,7 +245,7 @@ const defauts = {
                         </div>
                         <v-btn
                             v-if="reponses.assos.length < ASSOS_MAX"
-                            variant="tonal"
+                            variant="outlined"
                             prepend-icon="mdi-plus"
                             @click="reponses.assos.push(associationVierge())"
                         >
@@ -399,7 +399,7 @@ const defauts = {
                                     <v-chip
                                         v-if="compter(Object.keys(insignes))"
                                         size="small"
-                                        color="primary"
+                                        color="secondary"
                                         class="ml-2"
                                     >
                                         {{ compter(Object.keys(insignes)) }}
@@ -460,6 +460,11 @@ const defauts = {
 </template>
 
 <style scoped>
+:deep(.v-expansion-panel-title) {
+    font-size: 1rem;
+    font-weight: 600;
+}
+
 .formulaire__grille {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
@@ -475,6 +480,6 @@ const defauts = {
     margin-bottom: 16px;
     padding: 12px;
     border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
-    border-radius: 8px;
+    border-radius: 12px;
 }
 </style>
