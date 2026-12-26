@@ -253,8 +253,8 @@ function composerDevise(r: Reponses, dire: Dire): string[] {
     return mots;
 }
 
-/** À Amiens, toute faluche a ses ciseaux, avec l'année du baptême : c'est aussi celle de la couture. */
-export const aCiseauxDOffice = ({ type, villeEtude }: Reponses) => type !== "honoris" && villeEtude === "Amiens";
+/** À Amiens, l'année de la couture est toujours celle du baptême. */
+export const cousueAuBapteme = ({ type, villeEtude }: Reponses) => type !== "honoris" && villeEtude === "Amiens";
 
 /** Insignes du velours, dans l'ordre de la lecture, et ceux qui passent en tête du circulaire (article 8). */
 function composerOfficiels(r: Reponses, dire: Dire) {
@@ -269,8 +269,8 @@ function composerOfficiels(r: Reponses, dire: Dire) {
     const poserEnTete = (cle: string, piece: Omit<PieceCirculaire, "metal"> & { metal?: Metal }) =>
         enTete.push({ cle, pieces: [{ metal: "or", ...piece }] });
 
-    const amienois = aCiseauxDOffice(r);
-    if (r.cousue || amienois) {
+    if (r.cousue) {
+        const amienois = cousueAuBapteme(r);
         const anneeCousue = lireAnnee(r.cousueAnnee);
         const annee = anneeCousue ? deuxChiffres(anneeCousue) : "";
         const nombre = Math.min(9, +r.cousueNombre || 1);

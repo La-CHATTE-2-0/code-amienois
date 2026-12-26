@@ -270,7 +270,7 @@ export function exempleAuHasard(sauf = "", alea = Math.random, aujourdhui = new 
     const villeNaissance = tirer(chance(0.6) ? picardes : natales);
     const regional = villeNaissance === "Sedan" ? "sanglier" : INSIGNE_PROVINCE[VILLES[villeNaissance].province];
 
-    const cousue = aAmiens || chance(0.7);
+    const cousue = chance(aAmiens ? 0.85 : 0.7);
     // Cousue l'année du bac, elle l'est forcément en tant que bizut
     const cousueBizut = cousue && (bapteme === bacAnnee || (bapteme === arrivee && chance(0.4)));
     const integre = role || retraite || ancienRole || cousueBizut || chance(0.85) ? "oui" : "non";

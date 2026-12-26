@@ -76,8 +76,10 @@ describe("exemple au hasard", () => {
         expect(fautifs((r) => r.cousueAnnee !== r.bacAnnee || (r.cousueBizut && r.integre === "oui"))).toEqual([]);
     });
 
-    it("à Amiens, toujours les ciseaux avec l'année", () => {
-        expect(fautifs((r) => r.villeEtude !== "Amiens" || (r.cousue && !!r.cousueAnnee))).toEqual([]);
+    it("les ciseaux ont toujours leur année, mais ne sont pas obligatoires, même à Amiens", () => {
+        expect(fautifs((r) => r.cousue === !!r.cousueAnnee)).toEqual([]);
+        const amienois = tirages.filter(({ r }) => r.villeEtude === "Amiens");
+        expect(new Set(amienois.map(({ r }) => r.cousue)).size).toBe(2);
     });
 
     it("toujours une sécu, et chaque choix du formulaire sort de temps en temps", () => {

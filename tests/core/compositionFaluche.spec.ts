@@ -107,12 +107,15 @@ describe("composition de la faluche", () => {
         expect(avec("201", "2", "20 17", "abc", "1900")).toEqual(avec("", "", "", "", ""));
     });
 
-    it("à Amiens, les ciseaux sont là d'office et demandent l'année du baptême", () => {
+    it("à Amiens, les ciseaux restent un choix et leur année est celle du baptême", () => {
         const ciseaux = (r: Partial<Reponses>) =>
-            exemple({ cousue: false, ...r }).lignes.filter(({ cle }) => cle === "ciseaux");
+            exemple(r).lignes.filter(({ cle }) => cle === "ciseaux");
         expect(ciseaux({ cousueAnnee: "" }).map(({ aConfirmer }) => aConfirmer)).toEqual([false, true]);
-        expect(ciseaux({ cousueAnnee: "", villeEtude: "Lille" })).toEqual([]);
-        expect(ciseaux({ cousueAnnee: 2019 })).toHaveLength(1);
+        expect(ciseaux({ cousueAnnee: "", villeEtude: "Lille" })).toHaveLength(1);
+        expect(ciseaux({ cousueAnnee: 2019 }).map(({ sens }) => sens)).toEqual([
+            expect.stringContaining("en 2019, l'année de son baptême"),
+        ]);
+        expect(ciseaux({ cousue: false, cousueAnnee: 2019 })).toEqual([]);
     });
 
     it("chaque pièce montée a sa ligne de lecture", () => {

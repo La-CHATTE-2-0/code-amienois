@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { BACS, enchainer, type GroupeCirculaire } from "../../src/core/circulaireFaluche";
 import { composer } from "../../src/core/compositionFaluche";
 import { COULEURS } from "../../src/core/couleursFaluche";
-import { ANNEES_MAX, CURSUS, sigleAnnee } from "../../src/core/cursus";
+import { ANNEES_MAX, CURSUS, sigleAnnee, SUITE_MAX } from "../../src/core/cursus";
 import { FILIERES } from "../../src/core/filieres";
 import { type AutresEtudes, autresEtudesVierges, type Reponses, reponsesVierges } from "../../src/core/reponsesFaluche";
 import { reponsesExemple } from "../helpers/reponses";
@@ -203,6 +203,12 @@ describe("circulaire d'une seule filière", () => {
             ...["Palmes_sciences", "Etoile", "Etoile*", "L_E", "L_E", "Double_palme", "L_0", "L_0"],
             ...["Palmes_sciences", "Etoile"],
         ]);
+    });
+
+    it("dix années sabbatiques d'affilée gardent leurs dix petits 0", () => {
+        const r = { filiere: "sciences", annee: 2, signes: { 1: { sabbatique: SUITE_MAX } } };
+        expect(pieces(vierge(r))).toEqual(["Palmes_sciences", "Etoile", ...Array(10).fill("L_0"), "Etoile"]);
+        expect(composer({ ...reponsesVierges(), ...r }).lignes.map(({ quoi }) => quoi)).toContain("10 petits 0");
     });
 
     it("les initiales de la spécialité sont dans chaque emblème de sciences", () => {

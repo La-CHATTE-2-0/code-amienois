@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import { ASSOS, ASSOS_MAX, ELUS, ROLES_ASSO } from "../../../core/associationsFaluche";
 import { BACS, enchainer, peutEtreParfait, SURNOM_MAX } from "../../../core/circulaireFaluche";
-import { aCiseauxDOffice, VILLES_PLUS } from "../../../core/compositionFaluche";
+import { cousueAuBapteme, VILLES_PLUS } from "../../../core/compositionFaluche";
 import { BOURREAUX, bourreauDe, CROIX, croixDe, GRELOTS, ORDRES, ROLES_ACTIFS } from "../../../core/croixFaluche";
 import { FILIERES } from "../../../core/filieres";
 import { GROUPES, INSIGNES } from "../../../core/insignesVelours";
@@ -17,7 +17,7 @@ import ParcoursFaluche from "./ParcoursFaluche.vue";
 const reponses = defineModel<Reponses>({ required: true });
 
 const etudiant = computed(() => reponses.value.type !== "honoris");
-const amienois = computed(() => aCiseauxDOffice(reponses.value));
+const amienois = computed(() => cousueAuBapteme(reponses.value));
 const suites = computed(() => enchainer(reponses.value));
 const principale = computed(() => suites.value.find((suite) => suite.principale));
 const parfaitPossible = computed(() => peutEtreParfait(reponses.value));
@@ -348,12 +348,11 @@ const defauts = {
                                 />
                                 <v-checkbox v-model="reponses.integrateur" label="Intégrateur" />
                                 <v-checkbox
-                                    v-if="!amienois"
                                     v-model="reponses.cousue"
                                     label="A cousu ses rubans"
                                     class="formulaire__large"
                                 />
-                                <template v-if="reponses.cousue || amienois">
+                                <template v-if="reponses.cousue">
                                     <v-text-field
                                         v-model="reponses.cousueAnnee"
                                         v-bind="champAnnee"
