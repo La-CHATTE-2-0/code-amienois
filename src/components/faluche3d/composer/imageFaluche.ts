@@ -48,7 +48,7 @@ export async function imageFaluche(photographier: Photographier, format: FormatI
     dessin.lineJoin = "round";
     const texte = haut + PHOTO.hauteur;
     ecrire("Code Amiénois", 700, 60, texte + 76, "#E2B862");
-    ecrire("code-amienois.app/monter-sa-faluche", 500, 36, texte + 134, "#FFFFFF");
+    ecrire("code-amienois.app/faluche-designer", 500, 36, texte + 134, "#FFFFFF");
 
     return new Promise((fini, rate) =>
         image.toBlob((blob) => (blob ? fini(blob) : rate(new Error("Image vide"))), type, 0.92),

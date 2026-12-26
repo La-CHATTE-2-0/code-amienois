@@ -31,6 +31,8 @@ const routes = [
         component: () => import("../pages/ressources/ComposerFaluche.vue"),
         meta: { layout: "Main" },
     },
+    // Ancienne adresse, gardée pour les faluches déjà partagées : l'ancre suit la redirection
+    { path: "/monter-sa-faluche", redirect: pages.composer_faluche.url },
     {
         path: pages.monome.url,
         name: pages.monome.name,
