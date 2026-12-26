@@ -8,12 +8,14 @@ import { INSIGNES } from "../../src/core/insignesVelours";
 import {
     type AssociationChoisie,
     associationVierge,
+    type AutresEtudes,
+    autresEtudesVierges,
     type Reponses,
     reponsesExemple,
     reponsesVierges,
     type VilleEtude,
 } from "../../src/core/reponsesFaluche";
-import { VILLES } from "../../src/core/villesFaluche";
+import { PROVINCES, VILLES } from "../../src/core/villesFaluche";
 
 const vierge = (r: Partial<Reponses> = {}) => composer({ ...reponsesVierges(), ...r });
 const exemple = (r: Partial<Reponses> = {}) => composer({ ...reponsesExemple(), ...r });
@@ -46,6 +48,55 @@ describe("composition de la faluche", () => {
             { cle: "integrateur", envers: false },
             { cle: "hache" },
         ]);
+    });
+
+    it("pas d'abeille au circulaire si une année a été refaite ou passée au rattrapage", () => {
+        const abeille = (r: Partial<Reponses>) =>
+            cles(vierge({ filiere: "medecine", annee: 3, parfait: true, ...r }).circulaire.groupes).includes("parfait");
+        const autre = (r: Partial<AutresEtudes>) => ({
+            parcours: [{ ...autresEtudesVierges(), filiere: "droit", annee: 2, ...r }],
+        });
+        expect(abeille({})).toBe(true);
+        expect(abeille(autre({}))).toBe(true);
+        expect(abeille({ signes: { 2: { major: true } } })).toBe(true);
+        expect(abeille({ fois: { 2: 2 } })).toBe(false);
+        expect(abeille({ signes: { 2: { rattrapage: true } } })).toBe(false);
+        for (const quand of ["avant", "apres", "double"] as const) {
+            expect(abeille(autre({ quand, fois: { 1: 2 } })), quand).toBe(false);
+            expect(abeille(autre({ quand, signes: { 1: { rattrapage: true } } })), quand).toBe(false);
+        }
+        const pass = { filiere: "prepaSante", annee: 1 };
+        expect(abeille(autre(pass))).toBe(true);
+        expect(abeille(autre({ ...pass, signes: { 1: { rattrapage: true } } }))).toBe(false);
+        // Une année qui n'est plus dans le cursus ne compte pas
+        expect(abeille({ fois: { 5: 2 } })).toBe(true);
+    });
+
+    it("chaque ville garde son écusson, quelle que soit l'autre", () => {
+        const manques: string[] = [];
+        for (const villeEtude of Object.keys(VILLES)) {
+            for (const [villeNaissance, { province }] of Object.entries(VILLES)) {
+                const ecussons = vierge({ villeEtude, villeNaissance }).villes.map(({ ecusson }) => ecusson);
+                const attendus = [villeEtude, ...(PROVINCES[province] ? [province] : []), villeNaissance];
+                if (ecussons.join() !== attendus.join()) manques.push(`${villeEtude}, ${villeNaissance}`);
+            }
+        }
+        expect(manques).toEqual([]);
+    });
+
+    it("deux chiffres suffisent pour une année", () => {
+        const avec = (bac: string, change: string, de: string, a: string, cousueAnnee: string) =>
+            exemple({
+                bacAnnee: bac,
+                villes: [{ nom: "Lille", quand: "apres", annee: change }],
+                assos: [asso("AEPA", { role: "membre", de, a })],
+                cousueAnnee,
+            });
+        const courte = avec("17", "21", "98", "01", "09");
+        expect(courte).toEqual(avec("2017", "2021", "1998", "2001", "2009"));
+        expect(courte.assos[0].annees).toEqual(["98", "99", "00", "01"]);
+        expect(courte.lignes.map(({ sens }) => sens)).toContain("Bac obtenu en 2017");
+        expect(avec("201", "2", "20 17", "abc", "1900")).toEqual(avec("", "", "", "", ""));
     });
 
     it("chaque pièce montée a sa ligne de lecture", () => {
@@ -148,7 +199,7 @@ describe("velours", () => {
         }
     });
 
-    it("le singe reste seul, seul le grelot de l'ordre est gardé", () => {
+    it("le singe reste seul ; ce qui pend à l'arrière est gardé", () => {
         const c = exemple({
             insignes: ["ancre", "singe"],
             ordres: Object.keys(ORDRES),
@@ -156,7 +207,7 @@ describe("velours", () => {
             grelotFiliere: "droit",
         });
         expect(cles(c.officiels)).toEqual(["ins_singe"]);
-        expect(cles(c.ordres)).toEqual(["grelot"]);
+        expect(cles(c.ordres)).toEqual(["grelot", "ordre_charlottes"]);
         expect(cles(c.lignes)).not.toContain("ins_ancre");
     });
 
@@ -227,6 +278,13 @@ describe("croix, bourreau et évêque", () => {
 });
 
 describe("ordres et Honoris Causa", () => {
+    it("le nœud des Charlottes pend à l'arrière, pas dans la partie officielle", () => {
+        const quoi = (ordres: string[]) => exemple({ ordres }).lignes.map((ligne) => ligne.quoi);
+        expect(quoi(["charlottes"])).toContain("Charlottes");
+        expect(quoi(["charlottes"])).not.toContain("Dans la partie officielle");
+        expect(quoi(["charlottes", "odt"])).toContain("Dans la partie officielle");
+    });
+
     it("le grelot prend les couleurs des deux filières", () => {
         const [chevalier] = exemple({ grelot: "chevalier", grelotFiliere: "sciences" }).ordres;
         expect(chevalier).toMatchObject({

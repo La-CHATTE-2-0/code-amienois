@@ -1,8 +1,8 @@
 import { COULEURS as C, type Matiere, type Metal } from "./couleursFaluche";
 import { ANNEES_MAX, sigleAnnee } from "./cursus";
 import { DRAPEAUX } from "./drapeaux";
-import { type Filiere, FILIERES, filiereDe, nomTissu } from "./filieres";
-import type { AutresEtudes, Etudes, Reponses, SignesAnnee } from "./reponsesFaluche";
+import { type Filiere, FILIERES, filiereDe, nomTissu, SPECIALITES } from "./filieres";
+import type { Annee, AutresEtudes, Etudes, Reponses, SignesAnnee } from "./reponsesFaluche";
 
 /** Insigne du circulaire. */
 export interface PieceCirculaire {
@@ -103,8 +103,14 @@ export const capitales = (texte: string, max: number) =>
         .replace(/[^a-z0-9]/gi, "")
         .toUpperCase()
         .slice(0, max);
-export const anneeValide = (annee: string | number) => Number.isInteger(+annee) && +annee >= 1950 && +annee <= 2099;
-export const deuxChiffres = (annee: string | number) => String(annee).slice(-2);
+/** Année en entier, de 1950 à 2099, ou null. Deux chiffres suffisent : 17 pour 2017, 98 pour 1998. */
+export function lireAnnee(saisie: Annee): number | null {
+    const chiffres = String(saisie).trim();
+    if (!/^(\d{2}|\d{4})$/.test(chiffres)) return null;
+    const annee = chiffres.length === 4 ? +chiffres : +chiffres + (+chiffres < 50 ? 2000 : 1900);
+    return annee >= 1950 && annee <= 2099 ? annee : null;
+}
+export const deuxChiffres = (annee: number) => String(annee).slice(-2);
 
 const lettres = (texte: string, taille: number, plus: Partial<PieceCirculaire> = {}) =>
     [...texte].map((c): PieceCirculaire => ({ piece: `L_${c}`, taille, metal: "or", ...plus }));
@@ -204,7 +210,7 @@ export function composerIdentite(r: Reponses, dire: Dire): GroupeCirculaire[] {
 
     const bac = BACS[r.bac];
     if (!bac) return groupes;
-    const annee = anneeValide(r.bacAnnee) ? +r.bacAnnee : null;
+    const annee = lireAnnee(r.bacAnnee);
     const signe = bac.signe || capitales(r.bacInitiales, 6);
     if (signe) {
         const pieces: PieceCirculaire[] = bac.pieces.length
@@ -309,6 +315,32 @@ function composerEtudes(x: SuiteEtudes, contexte: Contexte) {
         return pieces.length > 0;
     };
 
+    const specialite = SPECIALITES[x.specialite] ?? "";
+    const initiales = !f.specialite
+        ? ""
+        : specialite
+          ? x.specialite
+          : x.specialite
+            ? capitales(x.specialiteInitiales, 5)
+            : "";
+    /** Après chaque emblème, comme au code national. */
+    const poserSpecialite = (cle = "specialite") => {
+        if (!initiales) return;
+        poser(
+            cle,
+            [...initiales].map((c) => piece(`L_${c}`, 0.6)),
+            { serre: true },
+        );
+        dire(
+            `${id}${cle}`,
+            "circulaire",
+            `Initiales ${initiales}`,
+            `Spécialité en ${f.nom.toLowerCase()}${specialite && ` : ${specialite}`}`,
+            "Code national, article 7. Le code amiénois n'en parle pas",
+            "usage",
+        );
+    };
+
     if (!x.prepa) {
         const pose = poserEmbleme();
         let place = "";
@@ -322,6 +354,7 @@ function composerEtudes(x: SuiteEtudes, contexte: Contexte) {
             `${f.embleme.source ?? article}${x.principale ? " et guide de couture" : ""}`,
         );
     }
+    poserSpecialite();
     if (x.concours) {
         poser("concours", [piece("Tete_femurs")]);
         const examen = contexte.bacDepuis2020 ? "PASS" : "PACES";
@@ -362,6 +395,7 @@ function composerEtudes(x: SuiteEtudes, contexte: Contexte) {
                 "Usage, pas écrit dans le code",
                 "usage",
             );
+            poserSpecialite(`specialite${annee}`);
         }
 
         const cle = `${id}annee${annee}`;
@@ -513,6 +547,17 @@ export interface CirculaireEtudes {
     liseres: Lisere[];
 }
 
+/** Pas d'abeille avec une année refaite ou passée au rattrapage, dans n'importe laquelle des études. */
+export function peutEtreParfait(r: Reponses): boolean {
+    const ratee = ({ fois, signes }: Etudes, annee: number) => (fois[annee] ?? 1) > 1 || !!signes[annee]?.rattrapage;
+    const suites = enchainer(r).some((x) => {
+        for (let annee = x.debut; annee <= x.derniere; annee++) if (ratee(x, annee)) return true;
+        return false;
+    });
+    // Un PASS peut avoir été réuni à la filière qui le suit
+    return !suites && !r.parcours.some((x) => x.filiere === "prepaSante" && x.annee && ratee(x, 1));
+}
+
 /** Études du circulaire, dans l'ordre de lecture (articles 6 et 7). */
 export function composerCirculaire(r: Reponses, dire: Dire): CirculaireEtudes {
     const suites = enchainer(r);
@@ -530,7 +575,7 @@ export function composerCirculaire(r: Reponses, dire: Dire): CirculaireEtudes {
         liseres: [],
         unique: suites.length === 1,
         baptemeEnPremier: chaine[0].principale,
-        bacDepuis2020: anneeValide(r.bacAnnee) && +r.bacAnnee >= 2020,
+        bacDepuis2020: (lireAnnee(r.bacAnnee) ?? 0) >= 2020,
         prive: null,
     };
     const { groupes, liseres } = contexte;

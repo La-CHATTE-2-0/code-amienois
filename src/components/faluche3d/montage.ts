@@ -145,6 +145,8 @@ class Montage {
     readonly pieces = new Map<string, PieceMontee>();
     /** Tissus qui occupent déjà le velours du côté droit. */
     private readonly couverts: Tissu[] = [];
+    /** Bord gauche du ruban d'élu vu de l'arrière, en cm ; l'infini s'il n'y en a pas. */
+    private gaucheElu = Infinity;
     private readonly coiffe: Coiffe;
     private readonly tour: TourDeTete;
     private readonly fabrique: Fabrique;
@@ -402,7 +404,9 @@ class Montage {
         const largeurBroche =
             nombre === 1 ? 0.034 : broches > 1 ? pas / 100 - 0.0004 : Math.min(0.03, (2 * pas - 1.8) / 100);
         assos.forEach((asso, i) => this.coudreAsso(asso, x(i), finesse, largeurBroche));
-        if (elu) this.coudreElu(elu, x(nombre - 1), finesse);
+        if (!elu) return;
+        this.coudreElu(elu, x(nombre - 1), finesse);
+        this.gaucheElu = x(nombre - 1) - finesse;
     }
 
     private longue(x: number, gauche: number, droite: number, hauteur?: number) {
@@ -596,8 +600,6 @@ class Montage {
                 sou.objet.add(vache.objet);
                 return seul(sou);
             }
-            case "charlottes":
-                return seul(fabrique.enLargeur("Noeud", 0.03, "noeud"));
             default:
                 return null;
         }
@@ -740,9 +742,10 @@ class Montage {
         return [pose(0), pose(1)];
     }
 
-    /** Grelot et mignonnette, pendus à l'arrière. */
+    /** Grelot, mignonnette et nœud des Charlottes, pendus à l'arrière. */
     private pendreOrdres() {
-        const { matieres } = this.fabrique;
+        const { fabrique } = this;
+        const { matieres } = fabrique;
         const satins = (couleurs: string[]) => couleurs.map((couleur) => matieres.tissu(couleur, "satin"));
         const pendre = (cle: string, x: number, phi: number, pan: Group) => {
             pan.traverse((objet) => {
@@ -759,6 +762,15 @@ class Montage {
                 bouteille.position.set(0, -CORDES.buffalo, 0.002);
                 const tresse = cordelettes(satins(["#0a3a24", "#c79a4b", COULEURS.argent]), CORDES.buffalo);
                 pendre(cle, 7, 275, new Group().add(tresse, bouteille));
+            }
+            if (sorte === "charlottes") {
+                const { objet, largeur } = fabrique.enLargeur("Noeud", 0.045, "noeud");
+                objet.position.set(0, -0.006, 0.001);
+                // Au milieu, ou juste à côté du bout libre du ruban d'élu
+                const x = Math.min(0, this.gaucheElu - largeur * 50 - 0.3);
+                // Modèle partagé : il reste en mémoire quand la faluche est remontée
+                this.poser(cle, new Group().add(objet), this.bordArriere(x));
+                this.piece(cle).phi = 270;
             }
             if (sorte === "grelot") {
                 const pan = cordelettes(satins(cordes), CORDES.grelot);

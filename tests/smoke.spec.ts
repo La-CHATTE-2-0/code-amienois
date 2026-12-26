@@ -25,6 +25,7 @@ const TESTED_ELSEWHERE = [
     "AppHeader",
     "EtudesFaluche",
     "FalucheComposee3D",
+    "FichierFaluche",
     "FormulaireFaluche",
     "LectureComposee",
     "OuTrouver",
