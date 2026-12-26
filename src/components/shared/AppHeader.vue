@@ -221,6 +221,13 @@ const periodeNoel = estPeriodeNoel();
     letter-spacing: normal;
 }
 
+/* Assez haut pour le doigt sur les écrans tactiles */
+@media (pointer: coarse) {
+    .app-drawer__neige {
+        min-height: 44px;
+    }
+}
+
 @media (min-width: 600px) {
     .app-header__page {
         font-weight: 400;
