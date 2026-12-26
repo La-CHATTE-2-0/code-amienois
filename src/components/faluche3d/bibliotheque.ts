@@ -19,7 +19,7 @@ export const fichierPiece = (piece: string) =>
     piece
         .replace(/^L_(?=\d)/, "chiffre-")
         .replace(/^L_/, "lettre-")
-        .replaceAll("_", "-")
+        .replace(/_/g, "-")
         .toLowerCase();
 
 /** Les modèles sont compressés sur des entiers : retour aux mètres, avec leur place dans le fichier. */

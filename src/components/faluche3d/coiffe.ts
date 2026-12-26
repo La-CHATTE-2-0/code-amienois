@@ -131,7 +131,7 @@ export class Coiffe {
 
     constructor(maille: Mesh, versModele: Matrix4) {
         const { position, uv } = maille.geometry.attributes;
-        const chute = maille.geometry.morphAttributes.position[0];
+        const chute = maille.geometry.morphAttributes.position![0];
         const matrice = versModele.clone().multiply(maille.matrixWorld);
         const n = position.count;
         const point = new Vector3();
