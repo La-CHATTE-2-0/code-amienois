@@ -19,6 +19,8 @@ import {
 import { VILLES } from "./villesFaluche";
 
 const FORMAT = "faluche-code-amienois";
+/** Début de l'ancre d'un lien qui contient une faluche. */
+export const ANCRE_FALUCHE = "#faluche=";
 /** À augmenter si une réponse change de nom ou de sens, en convertissant les anciens fichiers. */
 const VERSION = 1;
 /** En octets : une faluche très remplie en fait moins de 10 000. */
@@ -186,8 +188,13 @@ const unParFamille = (insignes: string[]) =>
         return !famille || insignes.findIndex((autre) => INSIGNES[autre].famille === famille) === i;
     });
 
+export interface FalucheLue {
+    reponses: Reponses;
+    incomplet: boolean;
+}
+
 /** Lit un fichier, qui peut venir de n'importe qui : seuls les choix du formulaire sont gardés. */
-export function lireFaluche(contenu: string): { reponses: Reponses; incomplet: boolean } {
+export function lireFaluche(contenu: string, source = "Ce fichier"): FalucheLue {
     let fichier: unknown;
     try {
         fichier = JSON.parse(contenu);
@@ -195,7 +202,7 @@ export function lireFaluche(contenu: string): { reponses: Reponses; incomplet: b
         // Traité comme un fichier d'une autre sorte
     }
     if (!estObjet(fichier) || fichier.format !== FORMAT || !Number.isInteger(fichier.version)) {
-        throw new ErreurFichier("Ce fichier n'est pas une faluche enregistrée sur cette page.");
+        throw new ErreurFichier(`${source} ne contient pas de faluche faite sur cette page.`);
     }
     if (Number(fichier.version) > VERSION) {
         throw new ErreurFichier(
@@ -204,8 +211,40 @@ export function lireFaluche(contenu: string): { reponses: Reponses; incomplet: b
     }
     let incomplet = false;
     const reponses = lireReponses(fichier.reponses, () => (incomplet = true));
-    if (!reponses) throw new ErreurFichier("Ce fichier est abîmé : la faluche n'a pas pu être lue.");
+    if (!reponses) throw new ErreurFichier(`${source} est abîmé : la faluche n'a pas pu être lue.`);
     const insignes = unParFamille(reponses.insignes);
     incomplet ||= insignes.length < reponses.insignes.length;
     return { reponses: { ...reponses, insignes }, incomplet };
+}
+
+/** Ce qui diffère d'une faluche vierge : le lien reste court. */
+const allege = <T extends object>(valeur: T, vierge: T) =>
+    Object.fromEntries(
+        Object.entries(valeur).filter(([cle, x]) => JSON.stringify(x) !== JSON.stringify(vierge[cle as keyof T])),
+    );
+
+/** Lien qui contient la faluche. Après le #, rien ne part vers un serveur. */
+export function lienFaluche(reponses: Reponses, page: string): string {
+    const choix = {
+        ...allege(reponses, reponsesVierges()),
+        ...(reponses.parcours.length && {
+            parcours: reponses.parcours.map((etudes) => allege(etudes, autresEtudesVierges())),
+        }),
+    };
+    const octets = new TextEncoder().encode(JSON.stringify({ format: FORMAT, version: VERSION, reponses: choix }));
+    const code = btoa(Array.from(octets, (octet) => String.fromCharCode(octet)).join(""));
+    return `${page}${ANCRE_FALUCHE}${code.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")}`;
+}
+
+export function lireLien(ancre: string): FalucheLue {
+    const code = ancre.slice(ANCRE_FALUCHE.length);
+    let contenu = "";
+    try {
+        if (code.length > TAILLE_MAX) throw new Error("trop long");
+        const octets = atob(code.replace(/-/g, "+").replace(/_/g, "/"));
+        contenu = new TextDecoder().decode(Uint8Array.from(octets, (octet) => octet.charCodeAt(0)));
+    } catch {
+        // Lien coupé par une messagerie, par exemple : le message de lireFaluche convient
+    }
+    return lireFaluche(contenu, "Ce lien");
 }

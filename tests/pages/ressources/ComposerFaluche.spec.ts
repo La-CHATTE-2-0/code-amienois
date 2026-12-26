@@ -1,15 +1,16 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { mount, type VueWrapper } from "@vue/test-utils";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { enableAutoUnmount, mount, type VueWrapper } from "@vue/test-utils";
 import FormulaireFaluche from "../../../src/components/faluche3d/FormulaireFaluche.vue";
 import LectureComposee from "../../../src/components/faluche3d/LectureComposee.vue";
 import OuTrouver from "../../../src/components/faluche3d/OuTrouver.vue";
 import { articleEcusson, articleInsigne } from "../../../src/core/boutiques";
 import { composer } from "../../../src/core/compositionFaluche";
-import { ecrireFaluche } from "../../../src/core/fichierFaluche";
+import { ecrireFaluche, lienFaluche } from "../../../src/core/fichierFaluche";
 import { autresEtudesVierges, reponsesExemple, reponsesVierges } from "../../../src/core/reponsesFaluche";
 import ComposerFaluche from "../../../src/pages/ressources/ComposerFaluche.vue";
 import { mountWithRouter } from "../../helpers/mountPage";
 
+enableAutoUnmount(afterEach);
 beforeEach(() => {
     Element.prototype.scrollIntoView = vi.fn();
 });
@@ -47,7 +48,7 @@ describe("fichier d'une faluche", () => {
             Object.defineProperty(champ.element, "files", { value: files, configurable: true });
             await champ.trigger("change");
             await vi.waitFor(() =>
-                expect(document.body.textContent).toMatch(/Remplacer ta|Faluche ouverte|n'est pas une/),
+                expect(document.body.textContent).toMatch(/Remplacer ta|Faluche ouverte|ne contient pas/),
             );
         };
         return { wrapper, ouvrir, lecture: () => wrapper.findComponent(LectureComposee).text() };
@@ -76,6 +77,28 @@ describe("fichier d'une faluche", () => {
         const { ouvrir, lecture } = await monter();
         await ouvrir("bonjour");
         expect(lecture()).toContain("Ta faluche est vierge");
+    });
+});
+
+describe("lien d'une faluche", () => {
+    const lien = (initiales: string) => lienFaluche({ ...reponsesVierges(), initiales }, "/monter-sa-faluche");
+    beforeEach(() => (document.body.innerHTML = ""));
+
+    it("s'ouvre à l'arrivée, et demande avant de remplacer une faluche commencée", async () => {
+        const { wrapper, router } = await mountWithRouter(ComposerFaluche, {}, lien("AB"));
+        const lecture = () => wrapper.findComponent(LectureComposee).text();
+        await vi.waitFor(() => expect(lecture()).toContain("Initiales AB"));
+
+        await router.push(lien("CD"));
+        await vi.waitFor(() => expect(document.body.textContent).toContain("Remplacer ta faluche"));
+        expect(lecture()).toContain("Initiales AB");
+        expect(router.currentRoute.value.hash).toBe("");
+    });
+
+    it("la page prévient que les initiales sont dans le lien", async () => {
+        const { wrapper } = await mountWithRouter(ComposerFaluche);
+        await appuyer(wrapper, "Partager");
+        await vi.waitFor(() => expect(document.body.textContent).toContain("Le lien contient tes initiales"));
     });
 });
 

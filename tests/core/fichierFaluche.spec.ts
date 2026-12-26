@@ -2,7 +2,15 @@ import { describe, expect, it } from "vitest";
 import { ASSOS, ASSOS_MAX, ELUS } from "../../src/core/associationsFaluche";
 import { composer } from "../../src/core/compositionFaluche";
 import { ORDRES } from "../../src/core/croixFaluche";
-import { ecrireFaluche, ErreurFichier, lireFaluche, nomFichier } from "../../src/core/fichierFaluche";
+import {
+    ANCRE_FALUCHE,
+    ecrireFaluche,
+    ErreurFichier,
+    lienFaluche,
+    lireFaluche,
+    lireLien,
+    nomFichier,
+} from "../../src/core/fichierFaluche";
 import { FILIERES } from "../../src/core/filieres";
 import { INSIGNES } from "../../src/core/insignesVelours";
 import {
@@ -115,13 +123,38 @@ describe("fichier d'une faluche", () => {
     });
 
     it.each([
-        ["vide", "", "n'est pas une faluche"],
-        ["d'une autre sorte", "[1, 2]", "n'est pas une faluche"],
-        ["JSON sans rapport", '{"nom":"autre"}', "n'est pas une faluche"],
+        ["vide", "", "ne contient pas de faluche"],
+        ["d'une autre sorte", "[1, 2]", "ne contient pas de faluche"],
+        ["JSON sans rapport", '{"nom":"autre"}', "ne contient pas de faluche"],
         ["d'une version future", fichier({}, { version: 99 }), "version plus récente"],
         ["sans réponses", fichier(null), "abîmé"],
     ])("un fichier %s est refusé avec un message clair", (_nom, contenu, message) => {
         expect(() => lireFaluche(contenu)).toThrow(ErreurFichier);
         expect(() => lireFaluche(contenu)).toThrow(message);
+    });
+});
+
+describe("lien d'une faluche", () => {
+    const PAGE = "https://www.code-amienois.app/monter-sa-faluche";
+    const ancre = (reponses: Reponses) => lienFaluche(reponses, PAGE).slice(PAGE.length);
+
+    it.each([
+        ["vierge", reponsesVierges()],
+        ["d'exemple", reponsesExemple()],
+        ["très remplie", { ...remplie(), devise: "Où ça, là-bas ? 100 % œuf" }],
+    ])("une faluche %s passe entière par le lien", (_nom, reponses) => {
+        expect(lireLien(ancre(reponses))).toEqual({ reponses, incomplet: false });
+    });
+
+    it("le lien reste court et ne s'abîme pas dans une messagerie", () => {
+        expect(ancre(reponsesExemple())).toMatch(/^#faluche=[\w-]+$/);
+        expect(ancre(reponsesExemple()).length).toBeLessThan(700);
+        expect(ancre(remplie()).length).toBeLessThan(3000);
+    });
+
+    it("un lien coupé ou inventé est refusé avec un message clair", () => {
+        for (const code of ["", "%%%", "abc", ancre(remplie()).slice(ANCRE_FALUCHE.length, -20)]) {
+            expect(() => lireLien(ANCRE_FALUCHE + code)).toThrow("Ce lien ne contient pas de faluche");
+        }
     });
 });
