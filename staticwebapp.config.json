@@ -9,6 +9,10 @@
             "rewrite": "/lecture-faluche/index.html"
         },
         {
+            "route": "/monter-sa-faluche",
+            "rewrite": "/monter-sa-faluche/index.html"
+        },
+        {
             "route": "/monome",
             "rewrite": "/monome/index.html"
         },

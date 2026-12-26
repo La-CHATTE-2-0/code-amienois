@@ -1,0 +1,99 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { mount, type VueWrapper } from "@vue/test-utils";
+import FormulaireFaluche from "../../../src/components/faluche3d/FormulaireFaluche.vue";
+import LectureComposee from "../../../src/components/faluche3d/LectureComposee.vue";
+import OuTrouver from "../../../src/components/faluche3d/OuTrouver.vue";
+import { articleEcusson, articleInsigne } from "../../../src/core/boutiques";
+import { composer } from "../../../src/core/compositionFaluche";
+import { autresEtudesVierges, reponsesExemple, reponsesVierges } from "../../../src/core/reponsesFaluche";
+import ComposerFaluche from "../../../src/pages/ressources/ComposerFaluche.vue";
+import { mountWithRouter } from "../../helpers/mountPage";
+
+beforeEach(() => {
+    Element.prototype.scrollIntoView = vi.fn();
+});
+
+const appuyer = (wrapper: VueWrapper, texte: string) =>
+    wrapper
+        .findAll("button")
+        .find((bouton) => bouton.text() === texte)!
+        .trigger("click");
+
+describe("page « Monter sa faluche »", () => {
+    // happy-dom n'a pas WebGL : la page se comporte comme sur un appareil sans 3D
+    it("sans 3D, la lecture suit quand même le formulaire", async () => {
+        const { wrapper } = await mountWithRouter(ComposerFaluche);
+        expect(wrapper.text()).toContain("La vue 3D n'est pas disponible");
+        expect(wrapper.text()).toContain("Ta faluche est vierge");
+
+        await appuyer(wrapper, "Voir un exemple");
+        expect(wrapper.findComponent(LectureComposee).text()).toContain("Caducée Pharmacie");
+
+        await appuyer(wrapper, "Tout réinitialiser");
+        expect(wrapper.text()).toContain("Ta faluche est vierge");
+
+        await appuyer(wrapper, "Annuler");
+        expect(wrapper.findComponent(LectureComposee).text()).toContain("Caducée Pharmacie");
+    });
+});
+
+describe("formulaire", () => {
+    it.each([
+        ["vierge", reponsesVierges()],
+        ["d'exemple", reponsesExemple()],
+        [
+            "avec d'autres études",
+            { ...reponsesExemple(), parcours: [{ ...autresEtudesVierges(), filiere: "droit", annee: 2 }] },
+        ],
+        ["Honoris Causa", { ...reponsesVierges(), type: "honoris" as const }],
+        ["à la retraite", { ...reponsesVierges(), filiere: "droit", retraite: "gm" as const, role: "bourreau" }],
+    ])("s'affiche en entier : faluche %s", async (_nom, modelValue) => {
+        const wrapper = mount(FormulaireFaluche, { props: { modelValue } });
+        for (const titre of wrapper.findAll(".v-expansion-panel-title")) await titre.trigger("click");
+        expect(wrapper.findAll("input").length).toBeGreaterThan(3);
+    });
+
+    it("cocher un insigne remplace celui de la même famille", async () => {
+        const modelValue = reponsesVierges();
+        const wrapper = mount(FormulaireFaluche, { props: { modelValue } });
+        for (let i = 0; i < 2; i++) {
+            for (const titre of wrapper.findAll(".v-expansion-panel-title[aria-expanded=false]"))
+                await titre.trigger("click");
+        }
+        const cases = wrapper.findAll<HTMLInputElement>("input[type=checkbox]");
+        for (const element of cases) await element.setValue(true);
+        const { officiels } = composer(modelValue);
+        expect(modelValue.insignes.length).toBeGreaterThan(5);
+        expect(new Set(modelValue.insignes).size).toBe(modelValue.insignes.length);
+        expect(officiels.length).toBeGreaterThan(0);
+    });
+});
+
+describe("lecture et boutiques", () => {
+    it("toucher une ligne demande de la montrer", async () => {
+        const { lignes } = composer(reponsesExemple());
+        const wrapper = mount(LectureComposee, { props: { lignes, choisie: "" } });
+        const ligne = wrapper.findAll(".v-list-item").find((item) => item.text().includes("Caducée Pharmacie"))!;
+        await ligne.trigger("click");
+        expect(wrapper.emitted("choisir")).toEqual([["embleme"]]);
+
+        await wrapper.setProps({ choisie: "embleme" });
+        expect(wrapper.find(".v-list-item--active").text()).toContain("Caducée Pharmacie");
+    });
+
+    it("chaque lien s'ouvre à part ; sans article connu, les catalogues sont proposés", async () => {
+        const articles = [articleInsigne("Cochon")!, articleEcusson("Saint-Quentin")];
+        const wrapper = mount(OuTrouver, { props: { articles } });
+        const liens = wrapper.findAll("a");
+        expect(liens.map((lien) => lien.text())).toEqual([
+            "La CHATTE 2.0",
+            "Folygraphie",
+            "La CHATTE 2.0",
+            "Folygraphie",
+        ]);
+        expect(liens.every((lien) => lien.attributes("rel") === "noopener noreferrer")).toBe(true);
+        expect(wrapper.text()).toContain("Pas trouvé dans ces boutiques");
+        await wrapper.find("button").trigger("click");
+        expect(wrapper.emitted("fermer")).toHaveLength(1);
+    });
+});

@@ -1,0 +1,185 @@
+/** Ce qui est marqué à une année d'études (article 7). */
+export interface SignesAnnee {
+    major?: boolean;
+    rattrapage?: boolean;
+    alternance?: boolean;
+    equivalence?: boolean;
+    perte?: boolean;
+    quille?: boolean;
+    sabbatique?: boolean;
+    /** Pays, si l'année s'est passée à l'étranger. */
+    etranger?: string;
+}
+
+/** Une année écrite dans un champ : vide, texte ou nombre. */
+export type Annee = string | number;
+
+/** Études dans une filière. */
+export interface Etudes {
+    filiere: string;
+    /** UFR ou discipline d'un DU ou d'un MEEF 2nd degré. */
+    rattachement: string;
+    regiment: string;
+    /** Rang du cycle d'entrée : 1 pour une entrée directe en master, par exemple. */
+    entree: number;
+    /** Dernière année débutée, 0 si elle n'est pas choisie. */
+    annee: number;
+    /** Nombre de fois où une année a été faite. */
+    fois: Record<number, number>;
+    /** Années après lesquelles un diplôme a été obtenu. */
+    diplomes: number[];
+    /** Années où le concours de santé a été tenté. */
+    las: number[];
+    signes: Record<number, SignesAnnee>;
+    prive: boolean;
+    fin: "" | "cycle" | "abandon";
+    agregation: boolean;
+    capes: boolean;
+}
+
+/** Études faites avant, après ou pendant celles du baptême. */
+export interface AutresEtudes extends Etudes {
+    quand: "avant" | "apres" | "double";
+}
+
+export interface AssociationChoisie {
+    nom: string;
+    role: string;
+    de: Annee;
+    a: Annee;
+}
+
+export interface VilleEtude {
+    nom: string;
+    quand: "avant" | "apres";
+    /** Année du changement de ville. */
+    annee: Annee;
+}
+
+/** Réponses au formulaire. */
+export interface Reponses extends Etudes {
+    type: "" | "honoris";
+    couleurVelours: "amarante" | "noir";
+    initiales: string;
+    bac: string;
+    bacAnnee: Annee;
+    bacInitiales: string;
+    bacPlus: "" | "I" | "C";
+    /** Entrée par la PACES ou le PASS. */
+    concours: boolean;
+    parfait: boolean;
+    parcours: AutresEtudes[];
+    villeEtude: string;
+    villeNaissance: string;
+    villes: VilleEtude[];
+    assos: AssociationChoisie[];
+    elus: string[];
+    eluInitiales: string;
+    devise: string;
+    role: string;
+    croixRuban: string;
+    bourreau: string;
+    retraite: "" | "gm" | "gc";
+    retraiteRuban: string;
+    retraiteGC: boolean;
+    bourreauRetraite: string;
+    evequeRetraite: boolean;
+    anatomie: "" | "oppose" | "meme" | "deux";
+    couple: "" | "celibataire" | "couple";
+    integre: "" | "oui" | "non";
+    integrateur: boolean;
+    cousue: boolean;
+    cousueAnnee: Annee;
+    cousueNombre: Annee;
+    cousueBizut: boolean;
+    guerre: boolean;
+    insignes: string[];
+    grelot: string;
+    grelotFiliere: string;
+    ordres: string[];
+}
+
+const etudesVierges = (): Etudes => ({
+    filiere: "",
+    rattachement: "sciences",
+    regiment: "",
+    entree: 0,
+    annee: 0,
+    fois: {},
+    diplomes: [],
+    las: [],
+    signes: {},
+    prive: false,
+    fin: "",
+    agregation: false,
+    capes: false,
+});
+
+export const autresEtudesVierges = (): AutresEtudes => ({ ...etudesVierges(), quand: "avant" });
+export const associationVierge = (): AssociationChoisie => ({ nom: "", role: "", de: "", a: "" });
+export const villeVierge = (): VilleEtude => ({ nom: "", quand: "avant", annee: "" });
+
+/** Faluche vierge : rien n'est choisi d'avance. */
+export const reponsesVierges = (): Reponses => ({
+    ...etudesVierges(),
+    type: "",
+    couleurVelours: "amarante",
+    initiales: "",
+    bac: "",
+    bacAnnee: "",
+    bacInitiales: "",
+    bacPlus: "",
+    concours: false,
+    parfait: false,
+    parcours: [],
+    villeEtude: "",
+    villeNaissance: "",
+    villes: [],
+    assos: [],
+    elus: [],
+    eluInitiales: "",
+    devise: "",
+    role: "",
+    croixRuban: "",
+    bourreau: "",
+    retraite: "",
+    retraiteRuban: "",
+    retraiteGC: false,
+    bourreauRetraite: "",
+    evequeRetraite: false,
+    anatomie: "",
+    couple: "",
+    integre: "",
+    integrateur: false,
+    cousue: false,
+    cousueAnnee: "",
+    cousueNombre: 1,
+    cousueBizut: false,
+    guerre: false,
+    insignes: [],
+    grelot: "",
+    grelotFiliere: "",
+    ordres: [],
+});
+
+export const reponsesExemple = (): Reponses => ({
+    ...reponsesVierges(),
+    filiere: "pharmacie",
+    annee: 4,
+    fois: { 3: 2 },
+    concours: true,
+    initiales: "AD",
+    bac: "S-SVT",
+    bacAnnee: 2016,
+    villeEtude: "Amiens",
+    villeNaissance: "Saint-Quentin",
+    assos: [{ ...associationVierge(), nom: "AEPA" }],
+    role: "gm",
+    anatomie: "oppose",
+    couple: "celibataire",
+    integre: "oui",
+    integrateur: true,
+    cousue: true,
+    cousueAnnee: 2019,
+    guerre: true,
+});

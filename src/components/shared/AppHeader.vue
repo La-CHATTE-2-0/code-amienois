@@ -22,6 +22,7 @@ const mainItems = [
     pageItem("mdi-book-outline", pages.code),
     pageItem("mdi-book-alert-outline", pages.recap_spe),
     pageItem("mdi-rotate-3d-variant", pages.lecture_faluche),
+    pageItem("mdi-hat-fedora", pages.composer_faluche),
     pageItem("mdi-head-question-outline", pages.revisions),
 ];
 
