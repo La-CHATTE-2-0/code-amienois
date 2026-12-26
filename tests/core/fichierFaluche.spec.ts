@@ -11,6 +11,7 @@ import {
     lireLien,
     nomFichier,
 } from "../../src/core/fichierFaluche";
+import { codeDe, MOTS } from "../../src/core/ecritureCourte";
 import { FILIERES } from "../../src/core/filieres";
 import { INSIGNES } from "../../src/core/insignesVelours";
 import {
@@ -153,14 +154,36 @@ describe("lien d'une faluche", () => {
     });
 
     it("le lien reste court et ne s'abîme pas dans une messagerie", () => {
-        expect(ancre(reponsesExemple())).toMatch(/^#faluche=[\w-]+$/);
-        expect(ancre(reponsesExemple()).length).toBeLessThan(700);
-        expect(ancre(remplie()).length).toBeLessThan(3000);
+        expect(ancre(reponsesExemple())).toMatch(/^#f1[\w-]+z$/);
+        expect(ancre(reponsesExemple()).length).toBeLessThan(220);
+        expect(ancre(remplie()).length).toBeLessThan(700);
     });
 
     it("un lien coupé ou inventé est refusé avec un message clair", () => {
-        for (const code of ["", "%%%", "abc", ancre(remplie()).slice(ANCRE_FALUCHE.length, -20)]) {
-            expect(() => lireLien(ANCRE_FALUCHE + code)).toThrow("Ce lien ne contient pas de faluche");
+        const entier = ancre(remplie());
+        const coupes = Array.from({ length: entier.length - 3 }, (_, i) => entier.slice(0, i + 2));
+        const inventes = ["1", "1%%%", "1o", "1oz1", "1" + "l".repeat(90_000), "aluche=eyJmb3JtYXQi"];
+        for (const lien of [...coupes, ...inventes.map((code) => ANCRE_FALUCHE + code)]) {
+            expect(() => lireLien(lien), lien.slice(0, 60)).toThrow("Ce lien ne contient pas de faluche");
         }
+        expect(() => lireLien(`${ANCRE_FALUCHE}99oz`)).toThrow("version plus récente");
+    });
+
+    it("un champ vidé ou mal rempli ne bloque pas le partage", () => {
+        const reponses = { ...reponsesExemple(), bacAnnee: -3, villeEtude: null as unknown as string };
+        const { reponses: relues, incomplet } = lireLien(ancre(reponses));
+        expect([relues.bacAnnee, relues.villeEtude, relues.filiere]).toEqual(["", "", reponses.filiere]);
+        expect(incomplet).toBe(true);
+    });
+
+    it("chaque choix a son code, qui ne dépend pas des autres", () => {
+        expect(new Set(MOTS.map(codeDe)).size).toBe(MOTS.length);
+        // À ne pas changer : les liens déjà envoyés ne s'ouvriraient plus
+        expect(["filiere", "Amiens", "epee"].map(codeDe)).toEqual(["W2G", "DhM", "Rzr"]);
+    });
+
+    it("un choix retiré du formulaire est laissé de côté", () => {
+        const { reponses, incomplet } = lireLien(`${ANCRE_FALUCHE}1o${codeDe("filiere")}Zzz${codeDe("prive")}tz`);
+        expect([reponses.filiere, reponses.prive, incomplet]).toEqual(["", true, true]);
     });
 });
