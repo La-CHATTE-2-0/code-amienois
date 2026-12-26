@@ -11,4 +11,9 @@ describe("staticwebapp.config.json", () => {
             expect(routes.get(page.url), page.url).toBe(`${page.url}/index.html`);
         }
     });
+
+    it("redirige l'ancienne adresse de « Créer sa faluche »", () => {
+        const ancienne = config.routes.find((r) => r.route === "/monter-sa-faluche");
+        expect(ancienne?.redirect).toBe(pages.composer_faluche.url);
+    });
 });

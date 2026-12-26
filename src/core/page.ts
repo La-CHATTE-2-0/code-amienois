@@ -15,9 +15,9 @@ const pages = {
         description: 'Apprendre à lire une faluche en 3D, partie par partie : circulaire, rubans, écussons, insignes et croix.'
     },
     composer_faluche: {
-        name: 'Monter sa faluche',
-        url: '/monter-sa-faluche',
-        description: 'Monter sa faluche en 3D selon le code amiénois : filière, années, villes, associations, croix et insignes.'
+        name: 'Créer sa faluche',
+        url: '/creer-sa-faluche',
+        description: 'Créer sa faluche en 3D selon le code amiénois : filière, années, villes, associations, croix et insignes.'
     },
     monome: {
         name: 'Monôme',

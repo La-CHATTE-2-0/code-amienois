@@ -9,8 +9,13 @@
             "rewrite": "/lecture-faluche/index.html"
         },
         {
+            "route": "/creer-sa-faluche",
+            "rewrite": "/creer-sa-faluche/index.html"
+        },
+        {
             "route": "/monter-sa-faluche",
-            "rewrite": "/monter-sa-faluche/index.html"
+            "redirect": "/creer-sa-faluche",
+            "statusCode": 301
         },
         {
             "route": "/monome",

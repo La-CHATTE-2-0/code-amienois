@@ -197,6 +197,7 @@ describe("router", () => {
 
     it("charge chaque page à la demande", async () => {
         for (const route of router.getRoutes()) {
+            if (route.redirect) continue;
             const component = route.components?.default as any;
             const resolved = typeof component === "function" ? await component() : component;
             expect(resolved, route.path).toBeTruthy();

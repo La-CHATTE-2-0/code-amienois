@@ -136,7 +136,7 @@ describe("fichier d'une faluche", () => {
 });
 
 describe("lien d'une faluche", () => {
-    const PAGE = "https://www.code-amienois.app/monter-sa-faluche";
+    const PAGE = "https://www.code-amienois.app/creer-sa-faluche";
     const ancre = (reponses: Reponses) => lienFaluche(reponses, PAGE).slice(PAGE.length);
 
     it.each([
