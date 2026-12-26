@@ -7,6 +7,7 @@ import { articleEcusson, articleInsigne } from "../../../src/core/boutiques";
 import { composer } from "../../../src/core/compositionFaluche";
 import { ecrireFaluche, lienFaluche } from "../../../src/core/fichierFaluche";
 import { autresEtudesVierges, reponsesExemple, reponsesVierges } from "../../../src/core/reponsesFaluche";
+import { etapes } from "../../../src/core/lectureFaluche";
 import ComposerFaluche from "../../../src/pages/ressources/ComposerFaluche.vue";
 import { mountWithRouter } from "../../helpers/mountPage";
 
@@ -93,6 +94,14 @@ describe("lien d'une faluche", () => {
         await vi.waitFor(() => expect(document.body.textContent).toContain("Remplacer ta faluche"));
         expect(lecture()).toContain("Initiales AB");
         expect(router.currentRoute.value.hash).toBe("");
+    });
+
+    it("celle de Maraicheh s'ouvre depuis « Lire une faluche »", async () => {
+        const { suite } = etapes[etapes.length - 1];
+        const { wrapper } = await mountWithRouter(ComposerFaluche, {}, suite?.lien);
+        const lecture = () => wrapper.findComponent(LectureComposee).text();
+        await vi.waitFor(() => expect(lecture()).toContain("Initiales AL"));
+        expect(lecture()).toContain("MIAGE PLUS");
     });
 
     it("la page prévient que les initiales sont dans le lien", async () => {

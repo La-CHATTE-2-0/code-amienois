@@ -11,7 +11,7 @@ import {
     nomFichier,
     TAILLE_MAX,
 } from "../../core/fichierFaluche";
-import { type Reponses, reponsesExemple, reponsesVierges } from "../../core/reponsesFaluche";
+import { type Reponses, reponsesExemple, reponsesMaraicheh, reponsesVierges } from "../../core/reponsesFaluche";
 import { telecharger } from "../../core/telecharger";
 import type { Photographier } from "./imageFaluche";
 import PartagerFaluche from "./PartagerFaluche.vue";
@@ -41,7 +41,7 @@ async function recevoir(lire: () => FalucheLue | Promise<FalucheLue>) {
         lue.value = await lire();
         // Rien à perdre : faluche vierge, exemple, ou même faluche
         const actuelle = ecrireFaluche(props.reponses);
-        const connues = [reponsesVierges(), reponsesExemple(), lue.value.reponses];
+        const connues = [reponsesVierges(), reponsesExemple(), reponsesMaraicheh(), lue.value.reponses];
         if (connues.some((x) => ecrireFaluche(x) === actuelle)) ouvrir();
         else demande.value = true;
     } catch (erreur) {
@@ -60,14 +60,21 @@ async function lireFichier() {
     if (champ.value) champ.value.value = "";
 }
 
+const maraicheh = () => ({
+    reponses: reponsesMaraicheh(),
+    incomplet: false,
+    message: "Faluche de Le MaraiCHEH ouverte. La vraie a plus de pièces, dont son surnom et sa croix.",
+});
+
 // Lien reçu. L'adresse est vidée ensuite : recharger la page ou la copier ne reprend pas l'ancienne faluche
 const route = useRoute();
 const router = useRouter();
 watch(
     () => route.hash,
     (ancre) => {
-        if (!ancre.startsWith(ANCRE_FALUCHE)) return;
-        void recevoir(() => lireLien(ancre));
+        if (ancre === "#maraicheh") void recevoir(maraicheh);
+        else if (ancre.startsWith(ANCRE_FALUCHE)) void recevoir(() => lireLien(ancre));
+        else return;
         void router.replace({ hash: "" });
     },
     { immediate: true },
@@ -76,9 +83,9 @@ watch(
 function ouvrir() {
     demande.value = false;
     if (!lue.value) return;
-    const { reponses, incomplet } = lue.value;
+    const { reponses, incomplet, message: accueil = "Faluche ouverte." } = lue.value;
     emit("ouvrir", reponses);
-    dire(incomplet ? "Faluche ouverte. Des choix inconnus ont été laissés de côté." : "Faluche ouverte.");
+    dire(incomplet ? "Faluche ouverte. Des choix inconnus ont été laissés de côté." : accueil);
 }
 </script>
 

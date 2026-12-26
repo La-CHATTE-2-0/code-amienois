@@ -192,6 +192,8 @@ const unParFamille = (insignes: string[]) =>
 export interface FalucheLue {
     reponses: Reponses;
     incomplet: boolean;
+    /** Remplace « Faluche ouverte ». */
+    message?: string;
 }
 
 /** Lit un fichier, qui peut venir de n'importe qui : seuls les choix du formulaire sont gardés. */
