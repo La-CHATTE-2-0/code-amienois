@@ -12,6 +12,8 @@ export interface Ecusson {
 
 const ESSAIS = 3;
 const PAUSE = 600;
+/** Au-delà, ceux qui ne servent plus sont oubliés : un téléphone a peu de mémoire pour les images. */
+const GARDES = 16;
 
 /** Sur un réseau faible, une image peut échouer puis passer. */
 async function chargerImage(adresse: string, essai = 1): Promise<HTMLImageElement | null> {
@@ -24,7 +26,7 @@ async function chargerImage(adresse: string, essai = 1): Promise<HTMLImageElemen
     }
 }
 
-/** Écussons des villes et des provinces : image du site, sinon écusson simplifié. Chacun n'est chargé qu'une fois. */
+/** Écussons des villes et des provinces : image du site, sinon écusson simplifié. Les derniers servis sont gardés. */
 export class Ecussons {
     private readonly prets = new Map<string, Ecusson>();
     private readonly demandes = new Map<string, Promise<void>>();
@@ -47,6 +49,17 @@ export class Ecussons {
         const texture: CanvasTexture = textureDe(photo ? detourer(photo) : ecussonSimple(lieu, couleurs));
         const { width, height } = texture.image as HTMLCanvasElement;
         this.prets.set(lieu, { ...this.matieres.ecusson(lieu, texture), ratio: width / height });
+    }
+
+    /** Libère les plus anciens, sauf ceux que porte la faluche. */
+    alleger(portes: string[]) {
+        for (const lieu of [...this.prets.keys()]) {
+            if (this.prets.size <= GARDES) return;
+            if (portes.includes(lieu)) continue;
+            this.prets.delete(lieu);
+            this.demandes.delete(lieu);
+            this.matieres.oublierEcusson(lieu);
+        }
     }
 
     lire(lieu: string) {

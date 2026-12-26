@@ -57,7 +57,7 @@ watch(
         if (!resultat) return;
         bilan.value = resultat;
         const { nouvelles } = resultat;
-        if (nouvelles.some(estCache)) droit.value = true;
+        if ((entiere ? composition.pendus.map(({ cle }) => cle) : nouvelles).some(estCache)) droit.value = true;
         const premiere = nouvelles.find((cle) => cle !== "circulaire");
         if (premiere && !entiere) {
             vueActive.value = "";
@@ -91,6 +91,7 @@ defineExpose({
     photographier: (largeur: number, hauteur: number) => scene()?.photographier(largeur, hauteur),
     voirEntiere() {
         entiere = true;
+        droit.value = false;
         voir("ensemble");
     },
 });

@@ -11,11 +11,11 @@ import {
     type AutresEtudes,
     autresEtudesVierges,
     type Reponses,
-    reponsesExemple,
     reponsesVierges,
     type VilleEtude,
 } from "../../src/core/reponsesFaluche";
 import { PROVINCES, VILLES } from "../../src/core/villesFaluche";
+import { reponsesExemple } from "../helpers/reponses";
 
 const vierge = (r: Partial<Reponses> = {}) => composer({ ...reponsesVierges(), ...r });
 const exemple = (r: Partial<Reponses> = {}) => composer({ ...reponsesExemple(), ...r });

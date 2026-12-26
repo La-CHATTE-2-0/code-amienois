@@ -2,10 +2,13 @@ import { type Mesh, type Object3D, Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { creerScene as creerComposeur } from "../../../src/components/faluche3d/composer/sceneComposeur";
 import { creerScene as creerLecture } from "../../../src/components/faluche3d/reading/sceneLecture";
+import { Matieres } from "../../../src/components/faluche3d/workshop/matieres";
 import { composer } from "../../../src/core/compositionFaluche";
 import { etapes } from "../../../src/core/lectureFaluche";
-import { type Reponses, reponsesExemple } from "../../../src/core/reponsesFaluche";
+import type { Reponses } from "../../../src/core/reponsesFaluche";
 import { affichage, creerCanvas, simulerPinceau, simulerReseau } from "../../helpers/faluche3d";
+import { VILLES } from "../../../src/core/villesFaluche";
+import { reponsesExemple } from "../../helpers/reponses";
 
 vi.mock("three", async (original) =>
     (await import("../../helpers/faluche3d")).sansCarteGraphique(original as () => Promise<typeof import("three")>),
@@ -80,6 +83,30 @@ describe("scène de la faluche à créer", () => {
         ]);
         expect(ancienne).toBeUndefined();
         expect(recente).toBeDefined();
+    });
+
+    it("des demandes en rafale ne montent que la dernière, sans charger les autres", async () => {
+        const { scene } = await ouvrir();
+        reseau.mockClear();
+        const insignes = ["ancre", "coq", "volant", "homard"];
+        const bilans = await Promise.all(insignes.map((cle) => scene.composer(composition({ insignes: [cle] }))));
+        expect(bilans.slice(0, -1)).toEqual([undefined, undefined, undefined]);
+        expect(bilans[3]!.nouvelles).toEqual(["ins_homard"]);
+        const charges = reseau.mock.calls.map(([adresse]) => String(adresse));
+        expect(charges.some((adresse) => adresse.includes("homard"))).toBe(true);
+        expect(charges.some((adresse) => /ancre|coq|volant/.test(adresse))).toBe(false);
+    });
+
+    it("la mémoire ne grossit pas avec le nombre de villes", async () => {
+        const { scene } = await ouvrir();
+        const oubliee = vi.spyOn(Matieres.prototype, "oublierEcusson");
+        const villes = Object.keys(VILLES).slice(0, 24);
+        for (const villeNaissance of villes) await scene.composer(composition({ villeNaissance }));
+        expect(oubliee).toHaveBeenCalled();
+        // La faluche affichée garde les siens, et une ville oubliée revient
+        const oubliees = oubliee.mock.calls.map(([lieu]) => lieu);
+        expect(oubliees).not.toContain(villes[23]);
+        expect((await scene.composer(composition({ villeNaissance: oubliees[0] })))!.incomplet).toBe(false);
     });
 
     it("un modèle qui manque est signalé", async () => {

@@ -8,8 +8,9 @@ import { composer } from "../../src/core/compositionFaluche";
 import { BOURREAUX, ORDRES } from "../../src/core/croixFaluche";
 import { FILIERES } from "../../src/core/filieres";
 import { INSIGNES } from "../../src/core/insignesVelours";
-import { associationVierge, type Reponses, reponsesExemple } from "../../src/core/reponsesFaluche";
+import { associationVierge, type Reponses } from "../../src/core/reponsesFaluche";
 import { imageEcusson, PROVINCES, VILLES } from "../../src/core/villesFaluche";
+import { reponsesExemple } from "../helpers/reponses";
 
 const modeles = Object.keys(import.meta.glob("../../public/models/*.glb")).map((adresse) => adresse.slice(20, -4));
 const images = Object.keys(import.meta.glob("../../public/images/ecussons/*"));
