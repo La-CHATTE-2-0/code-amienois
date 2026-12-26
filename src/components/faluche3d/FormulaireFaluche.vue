@@ -399,7 +399,7 @@ const defauts = {
                                     <v-chip
                                         v-if="compter(Object.keys(insignes))"
                                         size="small"
-                                        color="primary"
+                                        color="secondary"
                                         class="ml-2"
                                     >
                                         {{ compter(Object.keys(insignes)) }}

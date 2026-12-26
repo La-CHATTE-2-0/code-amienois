@@ -8,12 +8,12 @@ import LectureComposee from "../../components/faluche3d/LectureComposee.vue";
 import { composer } from "../../core/compositionFaluche";
 import { type Reponses, reponsesExemple, reponsesVierges } from "../../core/reponsesFaluche";
 
-/** Boutons neutres : l'accent du site marque seulement ce qui est choisi. */
+/** Boutons neutres : l'or du site marque seulement ce qui est choisi. */
 const defauts = {
     VBtn: { color: "on-surface" },
     VExpansionPanel: { elevation: 0 },
     VChip: { variant: "outlined" },
-    VChipGroup: { variant: "outlined", color: "primary" },
+    VChipGroup: { variant: "outlined" },
 };
 
 const reponses = ref<Reponses>(reponsesVierges());
@@ -43,8 +43,9 @@ const pieceTouchee = computed({
 </script>
 
 <template>
-    <v-defaults-provider :defaults="defauts">
-        <v-container class="page-composer">
+    <!-- Le conteneur reste à la racine : la transition entre les pages a besoin d'un seul élément -->
+    <v-container class="page-composer">
+        <v-defaults-provider :defaults="defauts">
             <p class="text-medium-emphasis">
                 Réponds au formulaire : ta faluche se monte en 3D selon le code amiénois, avec le sens de chaque ruban
                 et de chaque insigne. Touche une pièce pour savoir où la trouver.
@@ -56,7 +57,7 @@ const pieceTouchee = computed({
                     <FalucheComposee3D ref="faluche" v-model:choisie="pieceTouchee" :composition="composition" />
                 </div>
                 <div class="composer__textes">
-                    <v-tabs v-model="onglet" grow color="primary" class="mb-4 d-print-none">
+                    <v-tabs v-model="onglet" grow color="secondary" class="mb-4 d-print-none">
                         <v-tab value="formulaire">Formulaire</v-tab>
                         <v-tab value="lecture">Lecture</v-tab>
                     </v-tabs>
@@ -87,14 +88,22 @@ const pieceTouchee = computed({
             </div>
 
             <p class="composer__credit">Merci à GreenPeace Sciences Amiens pour cette page</p>
-        </v-container>
-    </v-defaults-provider>
+        </v-defaults-provider>
+    </v-container>
 </template>
 
 <style scoped>
 /* Même filet que les cadres et les pastilles du site */
 .page-composer :deep(.v-btn--variant-outlined) {
     border-color: rgba(var(--v-border-color), var(--v-border-opacity));
+}
+
+/* Le texte garde sa couleur : en or, il se lirait mal sur fond doré en thème clair */
+.page-composer :deep(.est-choisi),
+.page-composer :deep(.v-chip--selected) {
+    border-color: rgb(var(--v-theme-secondary));
+    background-image: linear-gradient(rgba(var(--v-theme-secondary), 0.18) 0 100%);
+    font-weight: 700;
 }
 
 .composer {

@@ -155,7 +155,7 @@ onBeforeUnmount(() => {
 
 .lecture__avance span.est-active {
     height: 20px;
-    background: rgb(var(--v-theme-primary));
+    background: rgb(var(--v-theme-secondary));
 }
 
 .lecture-credit {

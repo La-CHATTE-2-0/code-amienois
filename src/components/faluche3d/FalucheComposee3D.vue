@@ -96,12 +96,7 @@ function voir(vue: NomVue) {
     scene?.aller(vue);
 }
 
-/** L'accent du site marque le bouton actif, les autres restent neutres. */
-const etatBouton = (actif: boolean) => ({
-    variant: actif ? ("tonal" as const) : ("outlined" as const),
-    color: actif ? "primary" : undefined,
-    "aria-pressed": actif,
-});
+const etatBouton = (choisi: boolean) => ({ class: { "est-choisi": choisi }, "aria-pressed": choisi });
 
 defineExpose({
     montrer(cle: string) {
@@ -154,7 +149,7 @@ const avis = computed(() => {
                 v-if="etat === 'chargement'"
                 class="composee__etat"
                 indeterminate
-                color="primary"
+                color="secondary"
                 aria-label="Chargement de la faluche"
             />
             <p v-else-if="etat === 'indisponible'" class="composee__etat text-medium-emphasis">
@@ -177,11 +172,18 @@ const avis = computed(() => {
                 v-for="(nom, vue) in VUES"
                 :key="vue"
                 size="small"
+                variant="outlined"
                 v-bind="etatBouton(vue === vueActive)"
                 @click="voir(vue)"
                 >{{ nom }}</v-btn
             >
-            <v-btn class="composee__circulaire" size="small" v-bind="etatBouton(droit)" @click="droit = !droit">
+            <v-btn
+                class="composee__circulaire"
+                size="small"
+                variant="outlined"
+                v-bind="etatBouton(droit)"
+                @click="droit = !droit"
+            >
                 <span class="composee__long">Voir tout le circulaire</span>
                 <span class="composee__court">Circulaire</span>
             </v-btn>
@@ -330,7 +332,7 @@ const avis = computed(() => {
 
     .composee__taille,
     .composee__circulaire {
-        background: rgb(var(--v-theme-surface));
+        background-color: rgb(var(--v-theme-surface));
     }
 }
 

@@ -149,7 +149,7 @@ const anneesSignes = computed(() =>
                         v-for="annee in faites"
                         :key="annee"
                         class="mr-2 mb-2"
-                        :color="fois(annee) > 1 ? 'primary' : undefined"
+                        :class="{ 'est-choisi': fois(annee) > 1 }"
                         :aria-label="`${ordinal(annee)} année, faite ${fois(annee)} fois`"
                         @click="refaire(annee)"
                     >
