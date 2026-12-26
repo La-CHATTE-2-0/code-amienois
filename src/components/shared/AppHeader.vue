@@ -4,6 +4,7 @@ import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import pages from "../../core/page";
 import { ICONE_GRELOT, ICONE_MARIE } from "../../core/icones";
+import { basculerNeige, estPeriodeNoel, neigeActivee } from "../../core/saison";
 
 // Sur grand écran, le menu reste ouvert à côté du contenu
 const { lgAndUp } = useDisplay();
@@ -75,6 +76,9 @@ watch(themeMode, (mode) => {
     localStorage.setItem("theme", mode);
     void theme.change(mode);
 });
+
+// Le bouton de la neige n'a de sens que pendant les fêtes
+const periodeNoel = estPeriodeNoel();
 </script>
 
 <template>
@@ -156,6 +160,16 @@ watch(themeMode, (mode) => {
                         {{ mode.label }}
                     </v-btn>
                 </v-btn-toggle>
+                <v-btn
+                    v-if="periodeNoel"
+                    :prepend-icon="neigeActivee ? 'mdi-snowflake-off' : 'mdi-snowflake'"
+                    variant="outlined"
+                    size="small"
+                    class="app-drawer__neige"
+                    @click="basculerNeige"
+                >
+                    {{ neigeActivee ? "Désactiver la neige" : "Activer la neige" }}
+                </v-btn>
             </div>
         </template>
     </v-navigation-drawer>
@@ -197,6 +211,12 @@ watch(themeMode, (mode) => {
 .app-drawer__theme-toggle .v-btn {
     flex: 1 1 0;
     padding-inline: 4px;
+    text-transform: none;
+    letter-spacing: normal;
+}
+
+.app-drawer__neige {
+    border-color: rgba(var(--v-border-color), var(--v-border-opacity));
     text-transform: none;
     letter-spacing: normal;
 }
