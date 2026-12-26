@@ -153,7 +153,7 @@ const avis = computed(() => {
         </div>
         <OuTrouver v-if="articles.length" class="composee__ou" :articles="articles" @fermer="articles = []" />
         <p v-if="etat === 'pret'" class="composee__aide" :class="{ 'est-lue': avis || choisie }">
-            Touche une pièce pour savoir où la trouver.
+            Touche une pièce<span class="composee__long"> pour savoir où la trouver.</span>
         </p>
         <div v-if="etat === 'pret'" class="composee__vues" role="group" aria-label="Point de vue">
             <v-btn
@@ -309,11 +309,12 @@ const avis = computed(() => {
         height: 66svh;
     }
 
-    /* À la place des avis, pour ne rien prendre à la faluche */
+    /* À la place des avis, dans le coin que la faluche laisse vide */
     .composee__aide {
         position: absolute;
         top: 8px;
         left: 0;
+        background: none;
     }
 
     .composee__aide.est-lue {
