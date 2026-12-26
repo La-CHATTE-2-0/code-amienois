@@ -4,7 +4,7 @@ import { RouterView, useRoute } from "vue-router";
 import { computed, onMounted, watchEffect } from "vue";
 import Flocons from "./components/shared/Flocons.vue";
 import Guirlande from "./components/shared/Guirlande.vue";
-import { estPeriodeNoel } from "./core/saison";
+import { estPeriodeNoel, neigeActivee } from "./core/saison";
 
 const theme = useTheme();
 const route = useRoute();
@@ -39,7 +39,7 @@ const layout = computed(() => {
 });
 
 // Évalué une fois au chargement : suffit pour une PWA rouverte chaque jour
-const afficherFlocons = estPeriodeNoel();
+const periodeNoel = estPeriodeNoel();
 </script>
 
 <template>
@@ -53,9 +53,9 @@ const afficherFlocons = estPeriodeNoel();
                 </RouterView>
             </component>
         </v-theme-provider>
-        <template v-if="afficherFlocons">
+        <template v-if="periodeNoel">
             <Guirlande />
-            <Flocons />
+            <Flocons v-if="neigeActivee" />
         </template>
     </v-app>
 </template>
