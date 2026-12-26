@@ -448,10 +448,9 @@ class Montage {
         }
     }
 
-    /** Ruban d'élu : cousu jusqu'au bord, puis libre à l'arrière, avec un insigne par mandat. */
+    /** Ruban d'élu : cousu jusqu'au bord, son bout pend à l'arrière avec un insigne par mandat (article 10). */
     private coudreElu({ mandats, initiales }: NonNullable<Composition["elu"]>, x: number, finesse: number) {
         const { fabrique } = this;
-        this.coudre("elu", fabrique.ruban(this.longue(x, finesse, -finesse), COULEURS.jaune));
         const objets = mandats.map(({ piece, metal, fond }) => {
             const insigne = fabrique.tenir(piece, 0.017, 0.0165, metal);
             if (fond) {
@@ -466,13 +465,23 @@ class Montage {
             const mot = fabrique.mot(initiales, 0.009);
             objets.push(mot.largeur > 0.0175 ? fabrique.mot(initiales, (0.009 * 0.0175) / mot.largeur) : mot);
         }
-        const longueur = objets.reduce((s, { hauteur }) => s + hauteur + 0.004, 0.01);
-        const pan = new Group().add(
-            fabrique.ruban(rubanPendant(-0.01, 0.01, 0.001, -Math.max(0.055, longueur)), COULEURS.jaune),
-            ...fabrique.empiler(objets, 0.004, { haut: -0.006 }, 0.0019),
+        const longueur = Math.max(
+            0.055,
+            objets.reduce((s, { hauteur }) => s + hauteur + 0.004, 0.01),
         );
-        pan.scale.setScalar(Math.max(0.62, finesse));
-        this.poser("elu", pan, this.bordArriere(x));
+        // Vers l'arrière, pour finir par le bout libre. Il commence à tourner avant de pendre droit
+        const { geometrie, bout } = this.coiffe.bande({
+            depart: [x, 0],
+            cap: 270,
+            gauche: finesse,
+            droite: -finesse,
+            traverse: true,
+            libre: longueur * finesse + 0.008,
+        });
+        this.coudre("elu", fabrique.ruban(geometrie, COULEURS.jaune));
+        const insignes = new Group().add(...fabrique.empiler(objets, 0.004, { haut: longueur - 0.004 }, 0.0008));
+        insignes.scale.setScalar(finesse);
+        this.poser("elu", insignes, bout!);
         this.piece("elu").phi = 270;
     }
 
@@ -718,14 +727,12 @@ class Montage {
         this.suspendreAuTour(cle, pan, 17, 0.0014);
     }
 
-    /** Bord arrière du velours, d'où un ruban tombe librement ; x en cm, 0 = milieu de l'arrière. */
+    /** Bord arrière du velours, d'où une cordelette tombe librement ; x en cm, 0 = milieu de l'arrière. */
     private bordArriere(x: number): Poses {
         const chemin = this.coiffe.chemin([x, 0], 270);
         const pose = (k: number) => {
-            const points = chemin.map(([distance, angle]) =>
-                this.coiffe.point(this.coiffe.polaire(distance, angle), k, 0.0012),
-            );
-            const bord = points.reduce((a, b) => (b.y > a.y ? b : a));
+            const [distance, angle] = chemin[this.coiffe.rangDuBord(chemin, k)];
+            const bord = this.coiffe.point(this.coiffe.polaire(distance, angle), k, 0.0012);
             const dehors = new Vector3(bord.x * 0.6, bord.y, 0).normalize();
             const haut = new Vector3(0, 0, 1);
             return new Matrix4().makeBasis(haut.clone().cross(dehors), haut, dehors).setPosition(bord);
