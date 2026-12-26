@@ -45,7 +45,10 @@ export class Fabrique {
         matiere: Matiere = "velours",
         largeur?: Parameters<typeof articleRuban>[2],
     ): Mesh {
-        return this.maille(geometrie, this.matieres.tissu(couleur, matiere), articleRuban(couleur, matiere, largeur));
+        const article = articleRuban(couleur, matiere, largeur);
+        const ruban = this.maille(geometrie, this.matieres.tissu(couleur, matiere), article);
+        ruban.userData.ruban = true;
+        return ruban;
     }
 
     taille(piece: string) {

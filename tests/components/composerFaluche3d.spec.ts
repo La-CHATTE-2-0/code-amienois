@@ -104,7 +104,7 @@ describe("rangement des insignes du velours", () => {
                 (y): Encombrement["contour"] => [-0.5, -0.25, 0, 0.25, 0.5].map((x) => [x * largeur, y]),
             ),
         }));
-    const rangerEssai = (nombre: number) => ranger(insignes(nombre), libre, rayon);
+    const rangerEssai = (nombre: number) => ranger(insignes(nombre), libre, rayon, () => 0);
 
     it.each([1, 6, 15, 90])("%i insignes ne se chevauchent pas", (nombre) => {
         const { echelle, places } = rangerEssai(nombre);

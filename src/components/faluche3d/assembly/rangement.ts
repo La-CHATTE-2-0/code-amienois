@@ -147,11 +147,13 @@ interface Ouvrage extends Rangement {
  * chacun où il y a de la place, un peu de travers, sans bouger les autres. Quand rien n'est assez grand,
  * tout est recousu plus serré, puis plus petit.
  * libre : le velours est-il nu et dans la zone ? rayon : rayon réel à cette distance du centre.
+ * bosse : de combien de cm le velours est bombé sous un insigne de cette demi-hauteur.
  */
 export function ranger(
     insignes: Encombrement[],
     libre: (angle: number, distance: number) => boolean,
     rayon: (distance: number) => number,
+    bosse: (angle: number, distance: number, demi: number) => number,
 ): Rangement {
     if (!insignes.length) return { echelle: 1, places: [] };
     const angleDe = (colonne: number) => ANGLE_MIN + colonne * PAS_ANGLE;
@@ -169,28 +171,33 @@ export function ranger(
     const moyenne = (axe: "x" | "y") => cases.reduce((s, c) => s + c[axe], 0) / cases.length;
     const milieu = { x: moyenne("x"), y: moyenne("y") };
 
+    /** Un insigne long évite l'arrondi du velours, où ses bouts dépasseraient. */
+    const gene = ({ rang, colonne }: Case, demi: number) => 14 * bosse(angleDe(colonne), distanceDe(rang), demi);
+
     /** Une grande place, plutôt loin des autres : la meilleure de quelques-unes prises au hasard. */
-    const auLarge = ({ damier, prises }: Ouvrage, silhouette: Silhouette, tirer: () => number) => {
+    const auLarge = ({ damier, prises }: Ouvrage, silhouette: Silhouette, demi: number, tirer: () => number) => {
         let choisie: Case | undefined;
         let mieux = -Infinity;
         let vues = 0;
-        for (let essai = 0; essai < 80 && vues < 6; essai++) {
+        for (let essai = 0; essai < 160 && vues < 12; essai++) {
             const ici = cases[Math.floor(tirer() * cases.length)];
             if (!ici || !damier.estLibre(silhouette, ici.rang, ici.colonne)) continue;
             vues++;
             const vide = Math.sqrt(Math.min(16, ...prises.map((prise) => ecartCarre(ici, prise))));
-            const note = vide - 0.35 * Math.sqrt(ecartCarre(ici, milieu));
+            const note = vide - 0.35 * Math.sqrt(ecartCarre(ici, milieu)) - gene(ici, demi);
             if (note > mieux) [mieux, choisie] = [note, ici];
         }
         return choisie;
     };
-    /** La place libre la plus proche du milieu. */
-    const auPlusPres = ({ damier }: Ouvrage, silhouette: Silhouette) => {
+    /** La place libre la plus proche du milieu, à plat si possible. */
+    const auPlusPres = ({ damier }: Ouvrage, silhouette: Silhouette, demi: number) => {
         let choisie: Case | undefined;
         let mieux = Infinity;
         for (const ici of cases) {
-            const ecart = ecartCarre(ici, milieu);
+            let ecart = ecartCarre(ici, milieu);
             if (ecart >= mieux || !damier.estLibre(silhouette, ici.rang, ici.colonne)) continue;
+            ecart += gene(ici, demi) ** 2;
+            if (ecart >= mieux) continue;
             [mieux, choisie] = [ecart, ici];
         }
         return choisie;
@@ -201,10 +208,11 @@ export function ranger(
         const { contour, nom, droit } = insignes[i];
         const { echelle, damier, prises, places } = ouvrage;
         const tirer = tirages(nom);
+        const demi = contour.reduce((h, [, y]) => Math.max(h, y), 0) * echelle;
         const pencher = () => (2 * tirer() - 1) * PENCHE_MAX;
         for (const penche of droit ? [0] : [pencher(), pencher(), 0]) {
             const large = silhouetteDe(contour, penche, echelle, MARGE);
-            const place = (!serre && auLarge(ouvrage, large, tirer)) || auPlusPres(ouvrage, large);
+            const place = (!serre && auLarge(ouvrage, large, demi, tirer)) || auPlusPres(ouvrage, large, demi);
             if (!place) continue;
             damier.occuper(silhouetteDe(contour, penche, echelle, 0), place.rang, place.colonne);
             prises.push(place);

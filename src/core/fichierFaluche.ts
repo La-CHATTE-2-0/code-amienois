@@ -128,6 +128,7 @@ const signes = objet<SignesAnnee>(() => ({}), {
         entier(0, SUITE_MAX)(typeof valeur === "boolean" ? Number(valeur) : valeur, ignorer),
     equivalences: entier(0, SUITE_MAX),
     niveau: entier(1, ANNEES_MAX),
+    prive: oui,
     etranger: cleDe(DRAPEAUX),
 });
 

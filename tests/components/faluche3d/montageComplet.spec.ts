@@ -1,4 +1,4 @@
-import { Box3, Mesh, Vector3 } from "three";
+import { Box3, type Matrix4, Mesh, Vector3 } from "three";
 import { beforeEach, describe, expect, it } from "vitest";
 import { monter } from "../../../src/components/faluche3d/assembly/montage";
 import { ecussonsDe, piecesDe } from "../../../src/components/faluche3d/assembly/requis";
@@ -33,6 +33,21 @@ async function montage(reponses: Partial<Reponses>) {
         atelier.outils.ecussons.charger(ecussonsDe(composition)),
     ]);
     return { composition, ...monter(composition, atelier.outils) };
+}
+
+const MODELES: Record<string, string> = { fourchette: "Fourchette", lime: "Lime", epee: "Epee", faux: "Faux" };
+/** Hauteurs du velours dans le repère d'un insigne, sous ce rectangle. */
+function veloursSous(pose: number, vers: Matrix4, demiLargeur: number, demiHauteur: number): number[] {
+    const hauteurs: number[] = [];
+    for (let x = -1; x <= 1; x += 0.008) {
+        for (let y = -1; y <= 1; y += 0.008) {
+            if (Math.hypot(x, y) > 0.98) continue;
+            const point = atelier.outils.coiffe.point([x, y], pose).applyMatrix4(vers);
+            const dedans = Math.abs(point.x) < demiLargeur && Math.abs(point.y) < demiHauteur;
+            if (dedans && Math.abs(point.z) < 0.02) hauteurs.push(point.z);
+        }
+    }
+    return hauteurs;
 }
 
 const assos = (nombre: number) =>
@@ -166,14 +181,61 @@ describe("montage d'une faluche avec les vrais modèles", () => {
         expect(bouts[2].phi).toBeCloseTo(bouts[1].phi!, 0);
     });
 
-    it("la sécu ne descend pas sous le socle, et vient après le bout du circulaire qui pend", async () => {
+    it("la sécu ne descend pas sous le socle, et garde sa place au milieu de l'arrière", async () => {
         const { pieces } = await montage({ secu: "sangle", secuFermeture: "mousqueton" });
         expect(new Box3().setFromObject(pieces.get("secu")!.groupe).min.z).toBeGreaterThan(-0.236);
-        const pleine = await montage({ ...circulairePlein, secu: "oeillet" });
-        const { cle } = pleine.composition.circulaire.groupes[pleine.composition.circulaire.groupes.length - 1];
-        const ecart = (pleine.pieces.get("secu")!.phi! - pleine.pieces.get(cle)!.phi! + 360) % 360;
-        expect(ecart).toBeGreaterThan(8);
-        expect(ecart).toBeLessThan(30);
+        const cas = [{}, reponsesVierges(), reponsesMaraicheh(), circulairePlein, CAS["autres études"], CAS.retraite];
+        for (const reponses of cas) {
+            const { composition, pieces } = await montage({ ...reponses, secu: "oeillet" });
+            const secu = pieces.get("secu")!;
+            expect(secu.phi).toBe(270);
+            // Aucun insigne dessous, et le bout qui pend tombe avant elle
+            const { groupes } = composition.circulaire;
+            const ecarts = groupes.map(({ cle }) => (270 - pieces.get(cle)!.phi! + 360) % 360);
+            for (const ecart of ecarts) expect(Math.min(ecart, 360 - ecart)).toBeGreaterThan(6);
+            if (reponses === circulairePlein) expect(ecarts[ecarts.length - 1]).toBeLessThan(40);
+        }
+    });
+
+    it("l'anneau du haut de la croix est soudé à sa barre, seuls le maillon et la croix se balancent dessous", async () => {
+        const { pieces } = await montage({ role: "gm" });
+        const [{ objets, maillons }] = pieces.get("croix")!.pendants;
+        const bornes = (nom: string) => {
+            const boite = new Box3();
+            for (const { geometrie } of atelier.bibliotheque.modele(nom).morceaux) {
+                const { position } = geometrie.attributes;
+                for (const i of geometrie.index!.array) {
+                    boite.expandByPoint(new Vector3().fromBufferAttribute(position, i));
+                }
+            }
+            return boite;
+        };
+        const [barre, maillon, croix] = ["Croix_barre", "Croix_maillon", "Croix"].map(bornes);
+        expect(barre.min.y).toBeCloseTo(-0.0991, 3);
+        expect(maillon.max.y).toBeGreaterThan(barre.min.y);
+        expect(croix.max.y).toBeGreaterThan(maillon.min.y);
+        expect(maillons).toHaveLength(2);
+        for (const { objet } of maillons!) expect(objets).toContain(objet);
+        // Chacun tourne autour du bas de celui qui le tient
+        const [anneau, bas] = maillons!.map(({ hauteur }) => hauteur);
+        expect(anneau - barre.min.y).toBeCloseTo(0.0007, 3);
+        expect(bas - maillon.min.y).toBeCloseTo(0.0007, 3);
+    });
+
+    it("un insigne long et fin est posé à plat, sans basculer dans le velours", async () => {
+        const insignes = ["fourchette", "lime", "epee", "faux"];
+        const { pieces } = await montage({ insignes });
+        for (const cle of insignes) {
+            pieces.get(`ins_${cle}`)!.rigides[0].poses.forEach((pose, k) => {
+                // Le velours sous l'insigne, vu depuis l'insigne : jamais au-dessus de lui, ni loin dessous
+                const { x: largeur, y: hauteur } = atelier.outils.fabrique.taille(MODELES[cle]);
+                const vers = pose.clone().invert();
+                const dessous = veloursSous(k, vers, largeur / 2, hauteur / 2);
+                expect(dessous.length, cle).toBeGreaterThan(3);
+                expect(Math.max(...dessous), cle).toBeLessThan(0.0015);
+                expect(Math.max(...dessous), cle).toBeGreaterThan(-0.0015);
+            });
+        }
     });
 
     it("la croix d'un ancien reste à droite, même avec un surnom", async () => {

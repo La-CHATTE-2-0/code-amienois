@@ -11,6 +11,8 @@ export interface SignesAnnee {
     /** Nombre d'années obtenues ensuite par équivalence, et dernière année ainsi validée. */
     equivalences?: number;
     niveau?: number;
+    /** Établissement privé ou public à partir de cette année, s'il change. */
+    prive?: boolean;
     /** Pays, si l'année s'est passée à l'étranger. */
     etranger?: string;
 }
@@ -40,6 +42,7 @@ export interface Etudes {
     /** Années où le concours de santé a été tenté. */
     las: number[];
     signes: Record<number, SignesAnnee>;
+    /** Établissement de la première année. */
     prive: boolean;
     fin: "" | "cycle" | "abandon";
     agregation: boolean;

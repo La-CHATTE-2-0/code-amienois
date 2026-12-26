@@ -77,12 +77,24 @@ export class TourDeTete {
         return new Vector3(rayon * Math.cos(a), rayon * Math.sin(a), z);
     }
 
-    /** Angle atteint en avançant de cette distance, en m, depuis phi. */
-    avancer(phi: number, distance: number): number {
+    /** Longueur de ruban depuis le début du tour où se trouve cet angle. */
+    private parcours(phi: number): [tours: number, longueur: number] {
         const tours = Math.floor(phi / 360);
         const reste = phi - tours * 360;
         const i = Math.floor(reste);
-        const total = MathUtils.lerp(this.cumul[i], this.cumul[i + 1], reste - i) + distance;
+        return [tours, MathUtils.lerp(this.cumul[i], this.cumul[i + 1], reste - i)];
+    }
+
+    /** Longueur de ruban entre deux angles, en m. */
+    distance(de: number, a: number): number {
+        const [[tourDe, debut], [tourA, fin]] = [this.parcours(de), this.parcours(a)];
+        return (tourA - tourDe) * this.longueur + fin - debut;
+    }
+
+    /** Angle atteint en avançant de cette distance, en m, depuis phi. */
+    avancer(phi: number, distance: number): number {
+        const [tours, depart] = this.parcours(phi);
+        const total = depart + distance;
         const s = MathUtils.euclideanModulo(total, this.longueur);
         let k = 0;
         while (k < 359 && this.cumul[k + 1] < s) k++;

@@ -15,6 +15,7 @@ import {
 import { ARTICLE_SECU, type Secu } from "../../../core/secuFaluche";
 import { BAS } from "../surface/tourDeTete";
 import { type Etabli, LONGUEUR_ARRIERE } from "./etabli";
+import { ARRIERE } from "./placementCirculaire";
 
 // En mètres : y = haut, z = vers l'arrière, depuis le bord bas du bandeau
 
@@ -117,8 +118,8 @@ function boucleDeChaine(depart: number, nombre: number): Matrix4[] {
     });
 }
 
-/** Sécu pendue à l'arrière, à cet angle du tour de tête. */
-export function pendreSecu(etabli: Etabli, { attache, fermeture }: Secu, phi: number) {
+/** Sécu pendue au milieu de l'arrière, sur la couture du bandeau. */
+export function pendreSecu(etabli: Etabli, { attache, fermeture }: Secu) {
     const acier = etabli.fabrique.matieres.metal("argent", false) as MeshStandardMaterial;
     const boucle = FERMETURES[fermeture];
     const pan = new Group();
@@ -173,10 +174,10 @@ export function pendreSecu(etabli: Etabli, { attache, fermeture }: Secu, phi: nu
     const { x, y, z } = fermee.position;
     for (const objet of [chaine, jonction]) objet.position.add(new Vector3(x, y - boucle.long, z));
     pan.add(fermee, chaine, jonction);
-    jetables(pan).applyMatrix4(etabli.tour.placer(phi, 0, 0));
+    jetables(pan).applyMatrix4(etabli.tour.placer(ARRIERE, 0, 0));
     const accroche = { cadre: new Matrix4().makeTranslation(0, BAS, 0), longueur: LONGUEUR_ARRIERE };
     etabli.suspendre("secu", accroche, fermee, chaine, jonction);
     const piece = etabli.piece("secu");
     piece.groupe.add(pan);
-    piece.phi = phi;
+    piece.phi = ARRIERE;
 }

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { ASSOS, ROLES_ASSO } from "../../src/core/associationsFaluche";
-import { BACS, peutEtreParfait, SURNOM_MAX } from "../../src/core/circulaireFaluche";
+import { BACS, enchainer, peutEtreParfait, SURNOM_MAX } from "../../src/core/circulaireFaluche";
 import { composer } from "../../src/core/compositionFaluche";
 import { croixDe } from "../../src/core/croixFaluche";
 import { exempleAuHasard } from "../../src/core/exempleFaluche";
 import { FILIERES } from "../../src/core/filieres";
-import type { Etudes } from "../../src/core/reponsesFaluche";
+import { reponsesVierges } from "../../src/core/reponsesFaluche";
 import { hasard } from "../helpers/reponses";
 
 const DATES = [new Date(2026, 7, 31), new Date(2026, 11, 26), new Date(2031, 2, 1)];
@@ -17,11 +17,18 @@ const tirages = DATES.flatMap((date, i) => {
 /** Chaque tirage qui ne suit pas la règle, pour savoir lequel corriger. */
 const fautifs = (suit: (r: (typeof tirages)[number]["r"], date: Date) => boolean) =>
     tirages.filter(({ r, date }) => !suit(r, date)).map(({ r }) => r);
-const annees = ({ annee, fois, entree }: Etudes) =>
-    annee - entree + Object.values(fois).reduce((total, n) => total + n - 1, 0);
-/** Rentrée de la dernière année débutée. */
+/** Rentrée de la dernière année débutée : une équivalence n'est pas vécue, une année sabbatique s'ajoute. */
 const derniere = (r: (typeof tirages)[number]["r"]) =>
-    +r.bacAnnee + annees(r) + r.parcours.reduce((total, x) => total + annees(x), 0) - 1;
+    enchainer(r)
+        .filter(({ quand }) => quand !== "double")
+        .reduce((total, { principale, debut, derniere, fois, signes }) => {
+            const refaites = Object.values(fois).reduce((n, x) => n + x - 1, 0);
+            const pauses = Object.values(signes).reduce(
+                (n, x) => n + (x.sabbatique ?? 0) - (x.equivalences ?? 0) - Number(!!x.equivalence),
+                0,
+            );
+            return total + derniere - (principale && r.concours ? 1 : debut) + 1 + refaites + pauses;
+        }, +r.bacAnnee - 1);
 
 describe("exemple au hasard", () => {
     it("les exemples changent, avec une autre couleur à chaque fois", () => {
@@ -63,6 +70,33 @@ describe("exemple au hasard", () => {
         expect(fautifs((r) => entre(r, r.cousueAnnee))).toEqual([]);
         expect(fautifs((r) => r.assos.every(({ de, a }) => entre(r, de) && entre(r, a) && +de <= +a))).toEqual([]);
         expect(tirages.some(({ r }) => r.cousueAnnee === r.bacAnnee)).toBe(true);
+    });
+
+    it("cousue l'année du bac, elle l'est toujours en tant que bizut", () => {
+        expect(fautifs((r) => r.cousueAnnee !== r.bacAnnee || (r.cousueBizut && r.integre === "oui"))).toEqual([]);
+    });
+
+    it("les ciseaux ont toujours leur année, mais ne sont pas obligatoires, même à Amiens", () => {
+        expect(fautifs((r) => r.cousue === !!r.cousueAnnee)).toEqual([]);
+        const amienois = tirages.filter(({ r }) => r.villeEtude === "Amiens");
+        expect(new Set(amienois.map(({ r }) => r.cousue)).size).toBe(2);
+    });
+
+    it("toujours une sécu, et chaque choix du formulaire sort de temps en temps", () => {
+        expect(fautifs((r) => !!r.secu && !!r.secuFermeture)).toEqual([]);
+        const vierge = reponsesVierges();
+        const jamais = (Object.keys(vierge) as (keyof typeof vierge)[]).filter((cle) =>
+            tirages.every(({ r }) => JSON.stringify(r[cle]) === JSON.stringify(vierge[cle])),
+        );
+        // Faluche Honoris Causa, et champs de filières ou de bacs qui ne sont pas dans les exemples
+        const absents = ["type", "couleurVelours", "rattachement", "regiment", "specialiteInitiales", "entree"];
+        expect(jamais.sort()).toEqual([...absents, "bourreau", "eluInitiales", "las"].sort());
+        const signes = new Set(tirages.flatMap(({ r }) => Object.values(r.signes).flatMap((x) => Object.keys(x))));
+        for (const signe of ["sabbatique", "equivalence", "equivalences", "prive", "perte", "quille"])
+            expect(signes).toContain(signe);
+        const quand = new Set(tirages.flatMap(({ r }) => r.parcours.map((x) => x.quand)));
+        expect(quand).toEqual(new Set(["avant", "apres", "double"]));
+        expect(tirages.some(({ r }) => r.parcours.some(({ las }) => las.length))).toBe(true);
     });
 
     it("pas d'abeille avec une année refaite ou un rattrapage", () => {

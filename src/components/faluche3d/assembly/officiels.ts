@@ -186,7 +186,9 @@ function coudreImprime(
     const a = MathUtils.degToRad(angle);
     const centre: Point = [distance * Math.cos(a), distance * Math.sin(a)];
     const { geometrie } = coiffe.carre(centre, angle + 180, largeur, longueur, 0.0011, 24, 12);
-    etabli.coudre(cle, fabrique.maille(geometrie, fabrique.matieres.rubanOrdre(imprime)));
+    const ruban = fabrique.maille(geometrie, fabrique.matieres.rubanOrdre(imprime));
+    ruban.userData.ruban = true;
+    etabli.coudre(cle, ruban);
     if (imprime !== "odt") return;
     chiffresDe("ODT").forEach((lettre, rang) => {
         const ecart = (rang - 1) * 1.32 * echelle;
@@ -213,7 +215,13 @@ export function poserOfficiels(
         exemplaires.set(officiel.cle, rang);
         return { contour: contourDe(officiel), nom: `${officiel.cle} ${rang}`, droit: officiel.droit };
     });
-    const { echelle, places } = ranger(encombrements, libre, (distance) => coiffe.rayon(distance));
+    const bosse = (angle: number, distance: number, demi: number) => {
+        const [milieu, haut, bas] = [0, -demi, demi].map((ecart) =>
+            coiffe.point(coiffe.polaire(Math.max(0, distance + ecart), MathUtils.degToRad(angle) + Math.PI), 1),
+        );
+        return haut.add(bas).divideScalar(2).distanceTo(milieu) * 100;
+    };
+    const { echelle, places } = ranger(encombrements, libre, (distance) => coiffe.rayon(distance), bosse);
     const absents: string[] = [];
     officiels.forEach(({ cle, cadre, largeur, longueur, imprime, cale }, i) => {
         const place = places[i];

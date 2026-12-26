@@ -50,8 +50,6 @@ export interface PlacementCirculaire {
     /** Angle de chaque ruban pendu : croix, bourreau, évêque. */
     pendus: Map<string, number>;
     bout: BoutPendant | null;
-    /** Angle de la sécu. */
-    secu: number;
 }
 
 interface Pendu {
@@ -74,8 +72,8 @@ export const ECART = 0.0024;
 export const LARGEUR_RUBAN = HAUT - BAS;
 /** Écarts les plus serrés avant de faire pendre la suite, par rapport aux écarts normaux. */
 const SERRE_MIN = 0.35;
-/** Bout qui pend : écart avec le dernier insigne, vide gardé ensuite pour la sécu, longueur sous le bandeau. */
-const BOUT = { ecart: 0.003, secu: 0.02, longueur: 0.235 };
+/** Bout qui pend : écart avec le dernier insigne, vide gardé ensuite sans et avec sécu, longueur sous le bandeau. */
+const BOUT = { ecart: 0.003, vide: 0.02, secu: 0.01, longueur: 0.235 };
 /** Espace entre deux mots, pour des lettres de taille 1. */
 const ESPACE = 0.01;
 /** Croix portée à gauche en activité, à droite à la retraite. */
@@ -83,7 +81,8 @@ const PHI_ACTIF = 186;
 const PHI_RETRAITE = 354;
 /** Le front : milieu de l'avant. */
 const FRONT = 90;
-const ARRIERE = 270;
+/** Milieu de l'arrière, sur la couture du bandeau : place de la sécu. */
+export const ARRIERE = 270;
 /** Demi-largeur de la sécu en degrés, avec une marge. */
 const DEMI_SECU = 6;
 
@@ -172,22 +171,37 @@ export function placerCirculaire(composition: Composition, fabrique: Fabrique, t
 
     const ajuster = () => {
         const surTour = groupes.slice(0, portes);
-        const total = somme(surTour.map((g) => g.largeur));
-        const libre =
-            portes < groupes.length ? tour.longueur - BOUT.ecart - LARGEUR_RUBAN - BOUT.secu : tour.longueur * 0.93;
-        const place = libre - somme(trous.values());
-        const vides = somme(surTour.map((_, i) => (trous.has(i) ? 0 : ecartNormal(i))));
-        serre = Math.min(1, (place - total) / Math.max(vides, 1e-6));
-        echelle = total > place ? place / total : 1;
+        const pris = portes < groupes.length ? BOUT.ecart + LARGEUR_RUBAN : 0;
+        serre = echelle = 1;
+        /** Fait tenir ces groupes dans cette longueur. La part de chacun est celle qui s'y trouve. */
+        const tenir = (libre: number, part: (rang: number) => number) => {
+            const total = somme(surTour.map(({ largeur }, i) => largeur * part(i)));
+            const entiers = surTour.map((_, i) => i).filter((i) => part(i));
+            const place = libre - somme(entiers.map((i) => trous.get(i) ?? 0));
+            const vides = somme(entiers.map((i) => (trous.has(i) ? 0 : ecartNormal(i))));
+            const jeu = (place - total) / Math.max(vides, 1e-6);
+            serre = Math.min(serre, jeu);
+            if (total > place) echelle = Math.min(echelle, place / total);
+            return jeu;
+        };
+        if (!composition.secu) return tenir(pris ? tour.longueur - pris - BOUT.vide : tour.longueur * 0.93, () => 1);
+        // La sécu garde sa place : l'emblème reste au front, et chaque côté s'arrête avant elle
+        const [avant, apres] = [
+            tour.distance(ARRIERE - 360 + DEMI_SECU, FRONT),
+            tour.distance(FRONT, ARRIERE - DEMI_SECU) - (pris && pris + BOUT.secu),
+        ];
+        if (rangFront < 0) return tenir(2 * Math.min(avant, apres), () => 1);
+        tenir(avant, (i) => (i < rangFront ? 1 : i === rangFront ? 0.5 : 0));
+        return tenir(apres, (i) => (i > rangFront ? 1 : i === rangFront ? 0.5 : 0));
     };
     const regler = () => {
-        ajuster();
-        while (serre < SERRE_MIN && portes > Math.max(1, rangFront + 1)) {
+        let jeu = ajuster();
+        while (jeu < SERRE_MIN && portes > Math.max(1, rangFront + 1)) {
             portes--;
             // Le ruban pendu qui se glissait là cherche une autre place
             for (const x of pendus) if (x.trou === portes) x.trou = undefined;
             trous.delete(portes);
-            ajuster();
+            jeu = ajuster();
         }
 
         let avantFront: number;
@@ -222,23 +236,11 @@ export function placerCirculaire(composition: Composition, fabrique: Fabrique, t
         [-360, 0, 360].some((t) => a + t > phi - demi && de + t < phi + demi);
     const essais = [0, 4, -4, 8, -8, 12, -12, 16, -16, 20, -20];
 
-    /**
-     * Juste après le bout qui pend, sinon à l'arrière. Un œillet perce le circulaire :
-     * il se met au plus près dans le vide entre la fin et le début.
-     */
-    const placerSecu = (places: GroupePlace[], bout: BoutPendant | null) => {
-        if (bout) return (bout.phi + DEMI_BOUT + places[0].de + 360) / 2;
-        if (composition.secu?.attache !== "oeillet" || !places.length) return ARRIERE;
-        const [debut, fin] = [places[places.length - 1].a + DEMI_SECU, places[0].de + 360 - DEMI_SECU];
-        return Math.max(debut, Math.min(fin, ARRIERE));
-    };
-
     /** Pose les rubans pendus sur du ruban nu. Rend le premier qui n'a pas de place. */
     const suspendre = (): Pendu | undefined => {
         const places = placer();
         const bout = placerBout();
         for (const x of pendus) if (x.trou) x.phi = milieu(places, x.trou);
-        const secu = placerSecu(places, bout);
         for (const [rang, x] of pendus.entries()) {
             if (x.trou || x.force) continue;
             const autres = pendus.filter((y, i) => y !== x && (y.trou || i < rang));
@@ -246,7 +248,7 @@ export function placerCirculaire(composition: Composition, fabrique: Fabrique, t
                 ...places.map(({ de, a }) => [de, a]),
                 ...autres.map((y) => [y.phi - y.demi, y.phi + y.demi]),
                 ...(bout ? [[bout.phi - DEMI_BOUT, bout.phi + DEMI_BOUT]] : []),
-                ...(composition.secu ? [[secu - DEMI_SECU, secu + DEMI_SECU]] : []),
+                ...(composition.secu ? [[ARRIERE - DEMI_SECU, ARRIERE + DEMI_SECU]] : []),
             ];
             const phi = [...essais, ...(x.droite ? [-24, -28, -32, -36, -40] : [])]
                 .map((decalage) => x.but + decalage)
@@ -271,14 +273,11 @@ export function placerCirculaire(composition: Composition, fabrique: Fabrique, t
             regler();
         } else coince.force = true;
     }
-    const places = placer();
-    const bout = placerBout();
     return {
-        groupes: places,
+        groupes: placer(),
         echelle,
         depart,
         pendus: new Map(pendus.map(({ cle, phi }) => [cle, phi])),
-        bout,
-        secu: placerSecu(places, bout),
+        bout: placerBout(),
     };
 }
