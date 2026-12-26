@@ -1,5 +1,4 @@
-import { CROIX, croixDe } from "../../../core/croixFaluche";
-import { DOMAINES, FILIERES } from "../../../core/filieres";
+import { FILIERES, GROUPES_FILIERES } from "../../../core/filieres";
 
 /** Ligne d'une liste déroulante. */
 export type Choix = { title: string; value: string };
@@ -14,15 +13,12 @@ export const choix = (noms: Record<string, string>, vide?: string): Choix[] => [
 export const choixNommes = (liste: Record<string, { nom: string }>, vide?: string) =>
     choix(Object.fromEntries(Object.entries(liste).map(([cle, { nom }]) => [cle, nom])), vide);
 
-/** Filières rangées par matière, avec la croix qu'elles peuvent porter. */
+/** Filières rangées par groupe, avec un titre. */
 export const choixFilieres = (gardees = Object.keys(FILIERES)) =>
-    Object.entries(DOMAINES).flatMap(([title, cles]) => {
+    Object.entries(GROUPES_FILIERES).flatMap(([title, cles]) => {
         const lignes = cles
             .filter((cle) => gardees.includes(cle))
-            .map((value) => {
-                const croix = CROIX[croixDe(value)];
-                return { title: FILIERES[value].nom, value, props: { subtitle: croix && `Croix : ${croix.nom}` } };
-            });
+            .map((value) => ({ title: FILIERES[value].nom, value }));
         return lignes.length ? [{ type: "subheader", title }, ...lignes] : [];
     });
 
