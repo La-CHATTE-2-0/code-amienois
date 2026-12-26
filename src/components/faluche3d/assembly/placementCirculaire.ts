@@ -46,6 +46,8 @@ interface Pendu {
 export const RAYON_TOUR = 0.097;
 /** Écart entre deux insignes d'un même groupe. */
 export const ECART = 0.0024;
+/** Espace entre deux mots, pour des lettres de taille 1. */
+const ESPACE = 0.01;
 /** Croix portée à gauche en activité, à droite à la retraite. */
 const PHI_ACTIF = 186;
 const PHI_RETRAITE = 354;
@@ -54,9 +56,13 @@ const FRONT = 90;
 
 const somme = (valeurs: Iterable<number>) => [...valeurs].reduce((s, x) => s + x, 0);
 
+/** Vide à laisser avant un insigne, en plus de l'écart. */
+export const videAvant = (piece: PieceDuTour) => ("espace" in piece && piece.espace ? ESPACE * piece.taille : 0);
+
 /** Largeur d'insignes côte à côte. */
 export const largeurDe = (pieces: PieceDuTour[], fabrique: Fabrique) =>
-    somme(pieces.map((piece) => fabrique.mesurer(piece).largeur)) + Math.max(0, pieces.length - 1) * ECART;
+    somme(pieces.map((piece) => videAvant(piece) + fabrique.mesurer(piece).largeur)) +
+    Math.max(0, pieces.length - 1) * ECART;
 
 function rubansPendus({ croix, retraite, pendus }: Composition): Pendu[] {
     return [false, true].flatMap((droite) => {

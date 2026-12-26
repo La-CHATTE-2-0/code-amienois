@@ -13,6 +13,8 @@ export interface PieceCirculaire {
     envers?: boolean;
     /** Petit chiffre posé en bas du ruban. */
     bas?: boolean;
+    /** Première lettre d'un mot, après une espace. */
+    espace?: boolean;
 }
 
 /** Drapeau posé sous une étoile. */
@@ -35,7 +37,7 @@ export interface GroupeCirculaire {
     noir?: boolean;
     /** Quille pendue au ruban. */
     quille?: boolean;
-    /** Petits signes sous l'étoile. */
+    /** Petits signes sous l'étoile, ou deuxième ligne du surnom. */
     sous?: (PieceCirculaire | DrapeauCirculaire)[];
 }
 
@@ -94,6 +96,8 @@ export interface SuiteEtudes extends Etudes {
     recu?: Filiere;
 }
 
+/** Longueur du surnom, espaces compris. */
+export const SURNOM_MAX = 24;
 /** Une année peut être faite jusqu'à quatre fois. */
 export const FOIS_MAX = 4;
 
@@ -201,9 +205,31 @@ export const BACS: Record<
     autre: { nom: "Autre bac (initiales)", pieces: [], signe: "" },
 };
 
-/** Initiales et bac, avant les études. */
+/** Un surnom de plusieurs mots tient sur deux lignes, aussi courtes que possible. */
+function composerSurnom(mots: string[]): Pick<GroupeCirculaire, "pieces" | "sous"> {
+    const ligne = (suite: string[]) =>
+        suite.flatMap((mot, rang) =>
+            lettres(mot, 0.45).map((lettre, i) => (rang && !i ? { ...lettre, espace: true } : lettre)),
+        );
+    if (mots.length < 2) return { pieces: ligne(mots) };
+    const largeur = (coupe: number) =>
+        Math.max(mots.slice(0, coupe).join(" ").length, mots.slice(coupe).join(" ").length);
+    const coupe = mots.map((_, i) => i + 1).reduce((a, b) => (b < mots.length && largeur(b) < largeur(a) ? b : a));
+    return { pieces: ligne(mots.slice(0, coupe)), sous: ligne(mots.slice(coupe)) };
+}
+
+/** Surnom, initiales et bac, avant les études. */
 export function composerIdentite(r: Reponses, dire: Dire): GroupeCirculaire[] {
     const groupes: GroupeCirculaire[] = [];
+    const surnom = r.surnom
+        .split(/[\s'’-]+/)
+        .map((mot) => capitales(mot, SURNOM_MAX))
+        .filter(Boolean);
+    if (surnom.length) {
+        groupes.push({ cle: "surnom", ...composerSurnom(surnom) });
+        const sens = "Le nom de faluchard, en toutes lettres avant les initiales";
+        dire("surnom", "circulaire", `Surnom ${surnom.join(" ")}`, sens, "Usage à Amiens", "usage");
+    }
     const initiales = capitales(r.initiales, 4);
     if (initiales) {
         groupes.push({ cle: "initiales", pieces: lettres(initiales, 1) });

@@ -1,21 +1,21 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { ASSOS, ASSOS_MAX, ELUS, ROLES_ASSO } from "../../../core/associationsFaluche";
-import { BACS, enchainer, peutEtreParfait } from "../../../core/circulaireFaluche";
+import { BACS, enchainer, peutEtreParfait, SURNOM_MAX } from "../../../core/circulaireFaluche";
 import { VILLES_PLUS } from "../../../core/compositionFaluche";
 import { BOURREAUX, bourreauDe, CROIX, croixDe, GRELOTS, ORDRES, ROLES_ACTIFS } from "../../../core/croixFaluche";
 import { FILIERES } from "../../../core/filieres";
 import { GROUPES, INSIGNES } from "../../../core/insignesVelours";
-import { associationVierge, autresEtudesVierges, type Reponses, villeVierge } from "../../../core/reponsesFaluche";
+import { associationVierge, type Reponses, villeVierge } from "../../../core/reponsesFaluche";
 import { VILLES } from "../../../core/villesFaluche";
 import { chercher, choix, choixNommes } from "./choix";
 import EtudesFaluche from "./EtudesFaluche.vue";
+import ParcoursFaluche from "./ParcoursFaluche.vue";
 
 const reponses = defineModel<Reponses>({ required: true });
 
 const etudiant = computed(() => reponses.value.type !== "honoris");
 const suites = computed(() => enchainer(reponses.value));
-const suiteDe = (rang: number) => suites.value.find(({ id }) => id === `p${rang + 1}_`);
 const principale = computed(() => suites.value.find((suite) => suite.principale));
 const parfaitPossible = computed(() => peutEtreParfait(reponses.value));
 
@@ -87,26 +87,12 @@ const defauts = {
             <v-expansion-panels multiple :model-value="['etudes']">
                 <v-expansion-panel v-if="etudiant" value="etudes" title="Études">
                     <v-expansion-panel-text>
-                        <EtudesFaluche v-model="reponses" :suite="principale" libelle="Filière de baptême">
-                            <v-checkbox
-                                v-if="FILIERES[reponses.filiere].concours"
-                                v-model="reponses.concours"
-                                label="Entrée par la PACES ou le PASS"
+                        <div class="formulaire__grille mb-3">
+                            <v-text-field
+                                v-model="reponses.surnom"
+                                label="Surnom"
+                                :maxlength="SURNOM_MAX"
                                 class="formulaire__large"
-                            />
-                        </EtudesFaluche>
-                        <div class="formulaire__grille mt-3">
-                            <v-checkbox
-                                v-if="reponses.filiere"
-                                :model-value="reponses.parfait && parfaitPossible"
-                                :disabled="!parfaitPossible"
-                                :label="
-                                    parfaitPossible
-                                        ? 'Cursus parfait (abeille)'
-                                        : 'Cursus parfait (abeille) : impossible, une année a été refaite ou passée au rattrapage'
-                                "
-                                class="formulaire__large"
-                                @update:model-value="(coche) => (reponses.parfait = !!coche)"
                             />
                             <v-text-field v-model="reponses.initiales" label="Tes initiales" maxlength="4" />
                             <v-select
@@ -130,36 +116,41 @@ const defauts = {
                                 />
                             </template>
                         </div>
+                        <EtudesFaluche v-model="reponses" :suite="principale" libelle="Filière de baptême">
+                            <v-checkbox
+                                v-if="FILIERES[reponses.filiere].concours"
+                                v-model="reponses.concours"
+                                label="Entrée par la PACES ou le PASS"
+                                class="formulaire__large"
+                            />
+                        </EtudesFaluche>
+                        <template v-if="reponses.filiere">
+                            <v-divider class="my-4" />
+                            <p class="mb-3">Autre filière suivie avant le baptême ou en même temps</p>
+                            <ParcoursFaluche v-model="reponses.parcours" :suites="suites" />
+                        </template>
+                        <v-checkbox
+                            v-if="reponses.filiere"
+                            :model-value="reponses.parfait && parfaitPossible"
+                            :disabled="!parfaitPossible"
+                            :label="
+                                parfaitPossible
+                                    ? 'Cursus parfait (abeille)'
+                                    : 'Cursus parfait (abeille) : impossible, une année a été refaite ou passée au rattrapage'
+                            "
+                            class="mt-3"
+                            @update:model-value="(coche) => (reponses.parfait = !!coche)"
+                        />
                     </v-expansion-panel-text>
                 </v-expansion-panel>
 
                 <v-expansion-panel v-if="etudiant && reponses.filiere" title="Autres études">
                     <v-expansion-panel-text>
                         <p class="mb-3">
-                            Réorientation, reprise d'études ou double cursus. La filière de baptême reste au milieu du
-                            front.
+                            Filières suivies après celle du baptême : réorientation ou reprise d'études. La filière de
+                            baptême reste au milieu du front.
                         </p>
-                        <div v-for="(etudes, i) in reponses.parcours" :key="i" class="formulaire__bloc">
-                            <EtudesFaluche v-model="reponses.parcours[i]" :suite="suiteDe(i)" libelle="Filière">
-                                <v-select
-                                    v-model="etudes.quand"
-                                    :items="
-                                        choix({ avant: 'Avant le baptême', apres: 'Après', double: 'En même temps' })
-                                    "
-                                    label="Moment"
-                                />
-                            </EtudesFaluche>
-                            <v-btn variant="text" class="mt-2" @click="reponses.parcours.splice(i, 1)"
-                                >Retirer cette filière</v-btn
-                            >
-                        </div>
-                        <v-btn
-                            variant="outlined"
-                            prepend-icon="mdi-plus"
-                            @click="reponses.parcours.push(autresEtudesVierges())"
-                        >
-                            Ajouter une filière
-                        </v-btn>
+                        <ParcoursFaluche v-model="reponses.parcours" :suites="suites" apres />
                     </v-expansion-panel-text>
                 </v-expansion-panel>
 
@@ -167,18 +158,18 @@ const defauts = {
                     <v-expansion-panel-text>
                         <div class="formulaire__grille">
                             <v-autocomplete
-                                :model-value="reponses.villeEtude || null"
-                                :items="villes"
-                                label="Ville d'étude"
-                                clearable
-                                @update:model-value="(ville) => (reponses.villeEtude = ville ?? '')"
-                            />
-                            <v-autocomplete
                                 :model-value="reponses.villeNaissance || null"
                                 :items="villes"
                                 label="Ville de naissance"
                                 clearable
                                 @update:model-value="(ville) => (reponses.villeNaissance = ville ?? '')"
+                            />
+                            <v-autocomplete
+                                :model-value="reponses.villeEtude || null"
+                                :items="villes"
+                                label="Ville d'étude"
+                                clearable
+                                @update:model-value="(ville) => (reponses.villeEtude = ville ?? '')"
                             />
                         </div>
                         <template v-if="etudiant && reponses.villeEtude">
@@ -462,7 +453,7 @@ const defauts = {
     grid-column: 1 / -1;
 }
 
-.formulaire__bloc {
+:deep(.formulaire__bloc) {
     margin-bottom: 16px;
     padding: 12px;
     border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));

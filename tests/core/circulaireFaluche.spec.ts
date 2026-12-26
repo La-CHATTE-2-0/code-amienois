@@ -67,6 +67,20 @@ describe("circulaire d'une seule filière", () => {
         expect(cles(vierge({ bac: "S-SVT" }))).toEqual(["bac"]);
     });
 
+    it("le surnom vient avant les initiales, sur deux lignes s'il a plusieurs mots", () => {
+        const lire = (surnom: string) => {
+            const { groupes } = vierge({ surnom, initiales: "AL" });
+            const { pieces, sous = [] } = groupes[0];
+            const mots = (ligne: typeof sous) =>
+                ligne.map((x) => ("piece" in x ? (x.espace ? " " : "") + x.piece.slice(2) : "")).join("");
+            return [groupes.map(({ cle }) => cle).join(" "), mots(pieces), mots(sous)];
+        };
+        expect(lire("Tournesol")).toEqual(["surnom initiales", "TOURNESOL", ""]);
+        expect(lire("Le Maraicheh")).toEqual(["surnom initiales", "LE", "MARAICHEH"]);
+        expect(lire("  l'Éternel petit-prince noir ")).toEqual(["surnom initiales", "L ETERNEL PETIT", "PRINCE NOIR"]);
+        expect(vierge({ surnom: " ?! " }).groupes).toEqual([]);
+    });
+
     it("sans année choisie, le ruban et l'emblème sont là, sans étoile", () => {
         for (const filiere of filieres) {
             for (const concours of [false, true]) {

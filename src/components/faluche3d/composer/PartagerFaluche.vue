@@ -85,7 +85,8 @@ async function garder() {
                 </v-tabs>
                 <template v-if="choix === 'lien'">
                     <p class="mb-4">
-                        Le lien contient tes initiales et tous tes choix : toute personne qui l'a peut les voir.
+                        Le lien contient ton surnom, tes initiales et tous tes choix : toute personne qui l'a peut les
+                        voir.
                     </p>
                     <v-text-field
                         :model-value="lien"
