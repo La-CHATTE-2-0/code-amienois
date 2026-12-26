@@ -70,10 +70,24 @@ describe("exemple au hasard", () => {
         expect(tirages.some(({ r }) => r.parfait)).toBe(true);
     });
 
-    it("croix et associations sont celles d'Amiens et de la filière", () => {
+    it("le baptême est à Amiens ou à Saint-Quentin, dans une filière qui s'y trouve", () => {
+        expect(new Set(tirages.map(({ r }) => r.villeEtude))).toEqual(new Set(["Amiens", "Saint-Quentin"]));
+        const saintQuentin = tirages.filter(({ r }) => r.villeEtude === "Saint-Quentin").map(({ r }) => r.filiere);
+        expect([...new Set(saintQuentin)].sort()).toEqual(["bts", "infirmier", "ingenieur", "iutGmp", "khagne"]);
+    });
+
+    it("croix et associations vont avec la ville et la filière", () => {
         const croix = ["gm", "gc"];
-        expect(fautifs((r) => !(croix.includes(r.role) || r.retraite) || !!croixDe(r.filiere))).toEqual([]);
-        expect(fautifs((r) => r.villeEtude === "Amiens" || !(r.role || r.retraite || r.assos.length))).toEqual([]);
+        const porteCroix = (r: (typeof tirages)[number]["r"]) => croix.includes(r.role) || !!r.retraite;
+        const deLaVille = (r: (typeof tirages)[number]["r"]) => r.croixRuban === "ville" && r.retraiteRuban === "ville";
+        expect(
+            fautifs((r) => !porteCroix(r) || (r.villeEtude === "Amiens" ? !!croixDe(r.filiere) : deLaVille(r))),
+        ).toEqual([]);
+        // Associations, bourreau et évêque sont propres à Amiens
+        expect(
+            fautifs((r) => r.villeEtude === "Amiens" || !(r.assos.length || ["bourreau", "eveque"].includes(r.role))),
+        ).toEqual([]);
+        expect(tirages.some(({ r }) => r.villeEtude !== "Amiens" && porteCroix(r))).toBe(true);
         expect(fautifs((r) => r.assos.every(({ nom }) => ASSOS[nom]))).toEqual([]);
         // On est Grand Chambellan avant d'être Grand Maître
         expect(fautifs((r) => !(r.retraite === "gm" && croix.includes(r.role)))).toEqual([]);
