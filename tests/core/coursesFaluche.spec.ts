@@ -36,6 +36,13 @@ describe("liste de courses", () => {
         });
     });
 
+    it("compte les initiales de la spécialité, à chaque palme de sciences", () => {
+        expect(nombres({ filiere: "sciences", specialite: "MG", annee: 4 })).toMatchObject({
+            "Lettre M, petit modèle": 2,
+            "Lettre G, petit modèle": 2,
+        });
+    });
+
     it("chaque pièce possible a un nom lisible", () => {
         const faluches: Partial<Reponses>[] = [
             ...Object.keys(FILIERES).map((filiere) => ({ filiere, annee: 3, diplomes: [3], role: "gm" })),

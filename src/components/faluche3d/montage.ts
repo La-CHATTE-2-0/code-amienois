@@ -12,6 +12,7 @@ import {
     Vector3,
 } from "three";
 import { articleEcusson, articleInsigne, articleRuban } from "../../core/boutiques";
+import type { GroupeCirculaire, PieceCirculaire } from "../../core/circulaireFaluche";
 import type {
     Composition,
     CroixPortee,
@@ -102,8 +103,9 @@ const PIECES_ORDRES: Record<string, string[]> = {
 export function piecesDe(c: Composition): string[] {
     const croix = [c.croix, c.retraite].filter((x) => x !== null);
     return [
-        ...c.circulaire.groupes.flatMap(({ pieces, sous = [], quille }) => [
+        ...c.circulaire.groupes.flatMap(({ pieces, dans, sous = [], quille }) => [
             ...[...pieces, ...sous].flatMap((x) => ("piece" in x ? [x.piece] : [])),
+            ...chiffresDe(dans?.texte ?? ""),
             ...(quille ? ["Quille"] : []),
         ]),
         ...c.officiels.flatMap(({ piece, avec, indice = "", exposant = "" }) => [
@@ -139,6 +141,9 @@ interface Officiel extends Encombrement {
     imprime?: "odt" | "bisounours";
     cale: number;
 }
+
+/** Creux de la palme de sciences, mesuré sur son modèle : place libre et milieu, en mètres. */
+const CREUX = { largeur: 0.0128, hauteur: 0.01, x: 0.0004, y: 0.002 };
 
 /** Monte une faluche d'après sa composition. Tout est dans le repère de la coiffe. */
 class Montage {
@@ -265,7 +270,7 @@ class Montage {
     }
 
     private poserGroupe({ groupe, corps, bas, debut, largeur }: GroupePlace, sureleve: number) {
-        const { cle, moivre, noir, sous, quille } = groupe;
+        const { cle, dans, moivre, noir, sous, quille } = groupe;
         const { echelle, depart } = this.placement;
         const { fabrique, tour } = this;
         const milieu = tour.avancer(depart, debut + (largeur * echelle) / 2);
@@ -307,6 +312,27 @@ class Montage {
         });
         this.piece(cle).phi ??= phis[0];
         this.phis.push(...phis);
+        if (dans) this.loger(dans, corps[0], phis[0], dessus);
+    }
+
+    /** Initiales dans le creux de l'emblème, aussi grandes que possible. */
+    private loger(
+        { cle, texte }: NonNullable<GroupeCirculaire["dans"]>,
+        embleme: PieceCirculaire,
+        phi: number,
+        dessus: number,
+    ) {
+        const { largeur, hauteur, x, y } = CREUX;
+        const entier = this.fabrique.mot(texte, hauteur);
+        const mot = this.fabrique.mot(texte, hauteur * Math.min(1, largeur / entier.largeur));
+        mot.objet.position.set(x, y, 0);
+        const cadre = new Group().add(mot.objet);
+        cadre.scale.setScalar(embleme.taille * this.placement.echelle);
+        const support = new Group().add(cadre);
+        support.applyMatrix4(this.tour.placer(phi, (BAS + HAUT) / 2, dessus));
+        const piece = this.piece(cle);
+        piece.groupe.add(support);
+        piece.phi ??= phi;
     }
 
     /** Angles de tous les insignes du circulaire. */

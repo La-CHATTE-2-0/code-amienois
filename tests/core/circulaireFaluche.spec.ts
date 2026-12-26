@@ -164,17 +164,21 @@ describe("circulaire d'une seule filière", () => {
         expect([annee2.noir, annee2r.noir, annee5.quille]).toEqual([true, undefined, true]);
     });
 
-    it("les initiales de la spécialité suivent chaque emblème de sciences", () => {
+    it("les initiales de la spécialité sont dans chaque emblème de sciences", () => {
         const sciences = (r: Partial<Reponses>) => vierge({ filiere: "sciences", annee: 4, ...r });
+        const dans = (r: Partial<Reponses>) => sciences(r).groupes.flatMap((g) => (g.dans ? [[g.cle, g.dans]] : []));
         expect(cles(sciences({ specialite: "MG" }))).toEqual([
-            ...["embleme", "specialite", "annee1", "annee2", "annee3"],
-            ...["embleme4", "specialite4", "annee4"],
+            ...["embleme", "annee1", "annee2", "annee3"],
+            ...["embleme4", "annee4"],
         ]);
-        expect(pieces(sciences({ specialite: "SVT", annee: 0 }))).toEqual(["Palmes_sciences", "L_S", "L_V", "L_T"]);
+        expect(dans({ specialite: "MG" })).toEqual([
+            ["embleme", { cle: "specialite", texte: "MG" }],
+            ["embleme4", { cle: "specialite4", texte: "MG" }],
+        ]);
         const autre = { annee: 0, specialite: "autre", specialiteInitiales: "p-c" };
-        expect(pieces(sciences(autre))).toEqual(["Palmes_sciences", "L_P", "L_C"]);
-        expect(pieces(sciences({ ...autre, specialite: "" }))).toEqual(["Palmes_sciences"]);
-        expect(cles(sciences({ specialite: "MG", filiere: "droit" }))).not.toContain("specialite");
+        expect(dans(autre)).toEqual([["embleme", { cle: "specialite", texte: "PC" }]]);
+        expect(dans({ ...autre, specialite: "" })).toEqual([]);
+        expect(dans({ specialite: "MG", filiere: "droit" })).toEqual([]);
     });
 
     it("un DU ou un MEEF prend la couleur de sa filière de rattachement", () => {
