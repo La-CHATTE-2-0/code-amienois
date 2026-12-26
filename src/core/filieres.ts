@@ -240,6 +240,29 @@ export const FILIERES: Record<string, Filiere> = Object.fromEntries(
     Object.entries(DESCRIPTIONS).map(([cle, filiere]) => [cle, { ...filiere, ...cursusDe(cle, !!filiere.sante) }]),
 );
 
+/** Filières du formulaire, rangées par matière. Celles qui ont une croix sont en tête, croix par croix. */
+export const DOMAINES: Record<string, string[]> = {
+    "Sciences et techniques": [
+        ...["sciences", "ingenieur", "iut", "iutGmp", "bts", "staps", "oenologie"],
+        ...["taupe", "prepaIngenieur", "prepaAgro"],
+    ],
+    "Droit, économie et gestion": [
+        ...["droit", "notariat", "sciencesPo", "aes", "economie", "commerce", "iae", "prepaCommerce"],
+    ],
+    "Santé et social": [
+        ...["medecine", "pharmacie", "sageFemme", "infirmier", "kine", "paramedical"],
+        ...["dentaire", "veterinaire", "osteopathie", "preparateur", "prepaSante", "social"],
+        ...["thanatologie", "thanatologieConcours"],
+    ],
+    "Lettres et sciences humaines": [
+        ...["lettres", "philosophie", "histoire", "geographie", "archeologie", "psychologie", "sociologie"],
+        ...["sciencesEducation", "communication", "khagne"],
+        ...["theologieCatholique", "theologieProtestante", "theologieJuive", "theologieIslam"],
+    ],
+    Arts: ["arts", "artsSpectacle", "artsNumeriques", "cinema", "musicologie", "architecture", "prepaArts"],
+    "Enseignement et autres": ["meef1", "meef2", "du", "militaire"],
+};
+
 /** Filières auxquelles un DU ou un MEEF 2nd degré peut être rattaché. */
 export const RATTACHEMENTS = Object.keys(FILIERES).filter(
     (cle) => !FILIERES[cle].rattache && !FILIERES[cle].regiment && !/^(prepa|khagne|taupe|meef|bts)/.test(cle),

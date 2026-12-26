@@ -3,7 +3,7 @@ import { ASSOS, ASSOS_MAX, BROCHES, ELUS } from "../../src/core/associationsFalu
 import { composer } from "../../src/core/compositionFaluche";
 import { COULEURS } from "../../src/core/couleursFaluche";
 import { BOURREAUX, bourreauDe, CROIX, croixDe, ORDRES } from "../../src/core/croixFaluche";
-import { FILIERES } from "../../src/core/filieres";
+import { DOMAINES, FILIERES } from "../../src/core/filieres";
 import { INSIGNES } from "../../src/core/insignesVelours";
 import {
     type AssociationChoisie,
@@ -124,6 +124,18 @@ describe("composition de la faluche", () => {
             c.retraite!,
         ];
         expect(cles(c.lignes)).toEqual(expect.arrayContaining([...cles(montees), "elu"]));
+    });
+});
+
+describe("choix de la filière", () => {
+    it("chaque filière est rangée une fois, les sciences d'abord, celles qui ont une croix en tête", () => {
+        const rangees = Object.values(DOMAINES);
+        expect(rangees.flat().sort()).toEqual(Object.keys(FILIERES).sort());
+        expect(rangees[0][0]).toBe("sciences");
+        for (const cles of rangees) {
+            const croix = cles.map((cle) => !!croixDe(cle));
+            expect(croix).toEqual([...croix].sort((a, b) => Number(b) - Number(a)));
+        }
     });
 });
 

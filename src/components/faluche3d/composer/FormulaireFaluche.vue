@@ -9,7 +9,7 @@ import { GROUPES, INSIGNES } from "../../../core/insignesVelours";
 import { associationVierge, type Reponses, villeVierge } from "../../../core/reponsesFaluche";
 import { ATTACHES, FERMETURES } from "../../../core/secuFaluche";
 import { VILLES } from "../../../core/villesFaluche";
-import { chercher, choix, choixNommes } from "./choix";
+import { chercher, choix, choixFilieres, choixNommes } from "./choix";
 import EtudesFaluche from "./EtudesFaluche.vue";
 import NombreInsigne from "./NombreInsigne.vue";
 import ParcoursFaluche from "./ParcoursFaluche.vue";
@@ -21,7 +21,7 @@ const suites = computed(() => enchainer(reponses.value));
 const principale = computed(() => suites.value.find((suite) => suite.principale));
 const parfaitPossible = computed(() => peutEtreParfait(reponses.value));
 
-const filieres = choixNommes(FILIERES);
+const filieres = choixFilieres();
 const bacs = choixNommes(BACS);
 const roles = choix(ROLES_ASSO);
 // La Picardie en premier
@@ -32,6 +32,8 @@ const villes = Object.entries(VILLES)
             Number(b.props.subtitle === "Picardie") - Number(a.props.subtitle === "Picardie") ||
             a.title.localeCompare(b.title, "fr"),
     );
+// Amiens en tête, comme le code
+const villesEtude = [...villes].sort((a, b) => Number(b.title === "Amiens") - Number(a.title === "Amiens"));
 /** Chaque association ne se choisit qu'une fois. */
 const associations = (rang: number) =>
     Object.entries(ASSOS)
@@ -174,7 +176,7 @@ const defauts = {
                             />
                             <v-autocomplete
                                 :model-value="reponses.villeEtude || null"
-                                :items="villes"
+                                :items="villesEtude"
                                 label="Ville d'étude"
                                 clearable
                                 @update:model-value="(ville) => (reponses.villeEtude = ville ?? '')"
@@ -188,7 +190,7 @@ const defauts = {
                             >
                                 <v-autocomplete
                                     :model-value="ville.nom || null"
-                                    :items="villes"
+                                    :items="villesEtude"
                                     label="Autre ville d'étude"
                                     class="formulaire__large"
                                     @update:model-value="(nom) => (ville.nom = nom ?? '')"
