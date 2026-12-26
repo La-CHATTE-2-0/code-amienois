@@ -158,6 +158,9 @@ describe("villes et associations", () => {
         const portee = (r: Partial<AssociationChoisie>) => exemple({ assos: [asso("AEPA", r)] }).assos[0];
         for (const [role, broche] of Object.entries(BROCHES)) expect(portee({ role }).broche).toBe(broche);
         expect(portee({ role: "bureau" }).broche).toBeNull();
+        const aChoisir = (role: string) =>
+            exemple({ assos: [asso("AEPA", { role })] }).lignes.some(({ statut }) => statut === "choix");
+        expect([aChoisir(""), aChoisir("bureau")]).toEqual([true, false]);
         expect(portee({ de: "2019", a: "2021" }).annees).toEqual(["19", "20", "21"]);
         expect(portee({ de: "2021", a: "2019" }).annees).toEqual(["21"]);
         expect(portee({ de: "1990", a: "2020" }).annees).toHaveLength(6);

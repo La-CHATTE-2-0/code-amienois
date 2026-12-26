@@ -221,7 +221,13 @@ const defauts = {
                                 @update:model-value="(nom) => (asso.nom = nom ?? '')"
                             />
                             <template v-if="asso.nom">
-                                <v-select v-model="asso.role" :items="roles" label="Rôle" class="formulaire__large" />
+                                <v-select
+                                    :model-value="asso.role || null"
+                                    :items="roles"
+                                    :label="asso.role ? 'Rôle' : 'Choisis ton rôle'"
+                                    class="formulaire__large"
+                                    @update:model-value="(role) => (asso.role = role ?? '')"
+                                />
                                 <v-text-field v-model="asso.de" v-bind="champAnnee" label="Première année" />
                                 <v-text-field v-model="asso.a" v-bind="champAnnee" label="Dernière année" />
                             </template>

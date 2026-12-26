@@ -188,11 +188,9 @@ export function exempleAuHasard(sauf = "", alea = Math.random, aujourdhui = new 
         for (const nom of [...(chance(0.8) ? siennes : []), ...(chance(0.25) ? [tirer(ASSOS_VILLE)] : [])]) {
             const premiere = entre(arrivee, derniere);
             const ancien = premiere < derniere;
-            const poste = chance(0.4)
-                ? ""
-                : tirer(ancien ? ["membre", "secretaire", "tresorier", "president"] : ["membre"]);
+            const poste = ancien && chance(0.6) ? tirer(["bureau", "secretaire", "tresorier", "president"]) : "membre";
             const fin = ancien ? entre(premiere + 1, Math.min(premiere + 3, derniere)) : premiere;
-            choisies.push({ ...associationVierge(), nom, role: poste, ...(poste ? { de: premiere, a: fin } : {}) });
+            choisies.push({ ...associationVierge(), nom, role: poste, de: premiere, a: fin });
         }
     }
 
