@@ -36,8 +36,12 @@ const chuteDuVelours = () => (objets((o) => !!(o as Mesh).morphTargetInfluences)
 
 describe("scène de la faluche à créer", () => {
     const composition = (reponses: Partial<Reponses> = {}) => composer({ ...reponsesExemple(), ...reponses });
-    async function ouvrir({ reduit = false, hauteur = 600 } = {}) {
+    /** degagee : hauteur de l'image que les boutons ne recouvrent pas. */
+    async function ouvrir({ reduit = false, hauteur = 600, degagee = 0 } = {}) {
         const canvas = creerCanvas(800, hauteur);
+        const image = document.createElement("div");
+        Object.defineProperty(image, "clientHeight", { value: degagee || hauteur });
+        image.append(canvas);
         const toucher = vi.fn();
         const scene = await creerComposeur(canvas, toucher, reduit);
         const bilan = await scene.composer(composition());
@@ -161,6 +165,36 @@ describe("scène de la faluche à créer", () => {
             return camera().distanceTo(new Vector3());
         };
         expect(await distance(280)).toBeLessThan(await distance(600));
+    });
+
+    it("la faluche garde sa place et sa taille quand l'image continue sous les boutons", async () => {
+        const hauteurs = async (options: { hauteur: number; degagee?: number }) => {
+            await ouvrir({ reduit: true, ...options });
+            attendre(0.1);
+            const enPixels = (y: number) => ((1 - new Vector3(0, y, 0).project(affichage.camera!).y) / 2) * options.hauteur;
+            return [enPixels(0.05), enPixels(-0.2)];
+        };
+        const seule = await hauteurs({ hauteur: 600 });
+        const recouverte = await hauteurs({ hauteur: 680, degagee: 600 });
+        recouverte.forEach((y, i) => expect(y).toBeCloseTo(seule[i]));
+    });
+
+    it("zoomer s'arrête avant de traverser la faluche, et reculer la garde au milieu", async () => {
+        const { canvas } = await ouvrir({ reduit: true });
+        const zoomer = (deltaY: number) => {
+            for (let i = 0; i < 80; i++) {
+                const souris = { clientX: { value: 700 }, clientY: { value: 100 } };
+                canvas.dispatchEvent(Object.defineProperties(new WheelEvent("wheel", { deltaY }), souris));
+                attendre(0.02);
+            }
+        };
+        const milieu = () => new Vector3().project(affichage.camera!);
+        attendre(0.1);
+        const depart = camera().length();
+        zoomer(-100);
+        expect(camera().length()).toBeLessThan(depart / 2);
+        zoomer(100);
+        expect(Math.hypot(milieu().x, milieu().y)).toBeLessThan(0.5);
     });
 
     it("l'image est refaite quand la mémoire graphique revient, et tout s'arrête à la fin", async () => {

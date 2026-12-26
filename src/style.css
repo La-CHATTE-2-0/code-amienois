@@ -100,10 +100,12 @@ main {
     .main-content {
         width: min(100% - 4rem, 1100px + var(--v-layout-left, 0px));
     }
+}
 
-    /* La faluche et son formulaire, côte à côte, prennent plus de place qu'un texte */
+/* La faluche en 3D prend toute la place libre, du menu au formulaire */
+@media (min-width: 960px) {
     .main-content:has(.page-composer) {
-        width: min(100% - 4rem, 2000px + var(--v-layout-left, 0px));
+        width: 100%;
     }
 }
 

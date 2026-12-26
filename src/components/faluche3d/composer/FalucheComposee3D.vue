@@ -126,6 +126,7 @@ const avis = computed(() => {
                 :class="{ 'est-pret': etat === 'pret' }"
                 role="img"
                 @pointermove="(e) => e.buttons && (vueActive = '')"
+                @wheel.passive="vueActive = ''"
                 aria-label="Faluche en 3D montée d'après le formulaire, décrite dans la lecture"
             />
             <v-progress-circular
@@ -208,6 +209,28 @@ const avis = computed(() => {
     cursor: grabbing;
 }
 
+@media (min-width: 960px) {
+    /* L'image continue sous l'aide et les boutons */
+    .composee__image {
+        position: static;
+    }
+
+    .composee__canvas {
+        position: absolute;
+        inset: 0;
+    }
+
+    /* Elle s'efface avant le formulaire */
+    .composee__image::after {
+        content: "";
+        position: absolute;
+        inset: 0 0 0 auto;
+        width: 48px;
+        background: linear-gradient(to right, rgba(var(--v-theme-background), 0), rgb(var(--v-theme-background)));
+        pointer-events: none;
+    }
+}
+
 .composee__etat {
     position: absolute;
     inset: 0;
@@ -227,9 +250,13 @@ const avis = computed(() => {
 }
 
 .composee__aide {
+    position: relative;
+    align-self: center;
     margin: 0;
+    padding: 2px 10px;
+    border-radius: 12px;
+    background: rgba(var(--v-theme-background), 0.7);
     font-size: 0.8125rem;
-    text-align: center;
     color: rgba(var(--v-theme-on-background), var(--v-medium-emphasis-opacity));
     pointer-events: none;
 }
@@ -244,11 +271,19 @@ const avis = computed(() => {
 }
 
 .composee__vues {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
     gap: 6px;
     padding: 8px;
+    /* Entre les boutons, on tourne la faluche */
+    pointer-events: none;
+}
+
+.composee__vues .v-btn {
+    background-color: rgb(var(--v-theme-surface));
+    pointer-events: auto;
 }
 
 .composee__taille,
@@ -277,7 +312,7 @@ const avis = computed(() => {
     .composee__aide {
         position: absolute;
         top: 8px;
-        left: 8px;
+        left: 0;
     }
 
     .composee__aide.est-lue {
@@ -312,7 +347,6 @@ const avis = computed(() => {
 
     /* Les six vues tiennent dans la largeur, à la taille du doigt */
     .composee__vues {
-        position: relative;
         display: grid;
         grid-template-columns: repeat(6, 1fr);
         gap: 4px;
