@@ -65,6 +65,7 @@ onBeforeUnmount(() => {
                         </li>
                     </ul>
                     <router-link :to="etape.lien">{{ etape.article }}</router-link>
+                    <router-link v-if="etape.suite" :to="etape.suite.lien" class="mt-3">{{ etape.suite.titre }}</router-link>
                 </section>
             </div>
         </div>

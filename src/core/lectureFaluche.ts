@@ -19,6 +19,8 @@ export interface EtapeLecture {
     titre: string;
     article: string;
     lien: string;
+    /** Second lien, sous le premier. */
+    suite?: { titre: string; lien: string };
     texte: string[];
     legende?: { image: string; nom: string; sens: string }[];
     vue: Vue3D;
@@ -270,6 +272,10 @@ export const etapes: EtapeLecture[] = [
         titre: "À toi de lire",
         article: "Révisions",
         lien: pages.revisions.url,
+        suite: {
+            titre: "Ouvrir cette faluche dans « Monter sa faluche »",
+            lien: `${pages.composer_faluche.url}#maraicheh`,
+        },
         texte: [
             "Tu sais lire une faluche : le circulaire pour les études, les rubans pour les villes et les associations, les croix pour les mandats.",
             "Fais-la tourner pour retrouver chaque partie, puis teste-toi avec le quiz.",

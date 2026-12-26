@@ -188,3 +188,34 @@ export const reponsesExemple = (): Reponses => ({
     cousueAnnee: 2019,
     guerre: true,
 });
+
+/** Faluche de Le MaraiCHEH : seulement ce que montre et explique la page « Lire une faluche ». */
+export const reponsesMaraicheh = (): Reponses => ({
+    ...reponsesVierges(),
+    initiales: "AL",
+    bac: "S",
+    bacAnnee: 2017,
+    filiere: "iut",
+    annee: 3,
+    diplomes: [2, 3],
+    parcours: [
+        {
+            ...autresEtudesVierges(),
+            quand: "apres",
+            filiere: "sciences",
+            specialite: "MG",
+            entree: 1,
+            annee: 5,
+            diplomes: [5],
+        },
+    ],
+    parfait: true,
+    villeEtude: "Amiens",
+    villeNaissance: "Saint-Quentin",
+    assos: [
+        { nom: "InfoContact", role: "membre", de: 2019, a: 2020 },
+        { nom: "MIAGE PLUS", role: "membre", de: 2020, a: 2023 },
+    ],
+    devise: "Dura lex sed lex",
+    insignes: ["foudre", "fourchette", "fer", "volant", "mammouth"],
+});

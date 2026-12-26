@@ -31,7 +31,7 @@ const doctorat: Etape = ["Doctorat", 3, "D"];
 
 const etudes = (etapes: Etape[], diplomes: Record<number, string> = {}): Etudes => ({ etapes, diplomes });
 const prepa = etudes([["Prépa", 2]]);
-const but = etudes([["BUT", 3]], { 2: "DUT", 3: "BUT" });
+const but = etudes([["BUT", 3]], { 2: "DUT", 3: "BUT ou licence professionnelle" });
 const meef = etudes([master], { 1: "Maîtrise", 2: "Master MEEF" });
 const thanatopracteur = etudes([["Formation", 2]], { 2: "Diplôme national de thanatopracteur" });
 const licenceMasterDoctorat = etudes([licence, master, doctorat], {

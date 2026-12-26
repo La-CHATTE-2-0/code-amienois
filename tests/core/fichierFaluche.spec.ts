@@ -18,6 +18,7 @@ import {
     autresEtudesVierges,
     type Reponses,
     reponsesExemple,
+    reponsesMaraicheh,
     reponsesVierges,
     villeVierge,
 } from "../../src/core/reponsesFaluche";
@@ -141,6 +142,7 @@ describe("lien d'une faluche", () => {
     it.each([
         ["vierge", reponsesVierges()],
         ["d'exemple", reponsesExemple()],
+        ["de Maraicheh", reponsesMaraicheh()],
         ["très remplie", { ...remplie(), devise: "Où ça, là-bas ? 100 % œuf" }],
     ])("une faluche %s passe entière par le lien", (_nom, reponses) => {
         expect(lireLien(ancre(reponses))).toEqual({ reponses, incomplet: false });
