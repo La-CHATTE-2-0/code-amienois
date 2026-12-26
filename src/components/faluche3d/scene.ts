@@ -6,17 +6,16 @@ import {
     Mesh,
     type Object3D,
     PerspectiveCamera,
-    PMREMGenerator,
     Scene,
     Vector3,
     WebGLRenderer,
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { EtapeLecture, Vue3D } from "../../core/lectureFaluche";
 import { chargerFaluche } from "./assembler";
 import { Balancement, Ressort, type RubanLibre } from "./balancement";
+import { eclairer } from "./eclairage";
 
 const CHAMP = 26;
 const PAS = 1 / 120;
@@ -89,11 +88,7 @@ export async function creerScene(
 
     const scene = new Scene();
     const camera = new PerspectiveCamera(CHAMP, 1, 0.02, 5);
-    const pmrem = new PMREMGenerator(rendu);
-    const environnement = pmrem.fromScene(new RoomEnvironment(), 0.03);
-    scene.environment = environnement.texture;
-    scene.environmentIntensity = 0.55;
-    pmrem.dispose();
+    let environnement = eclairer(rendu, scene);
 
     // La lumière suit la caméra : l'étape lue est toujours éclairée
     const lumiere = new DirectionalLight(0xfff1df, 2.4);
@@ -250,6 +245,13 @@ export async function creerScene(
     }
     redimensionner();
 
+    /** Le navigateur a vidé puis rendu la mémoire graphique : three refait ses textures, pas l'éclairage. */
+    function restaurer() {
+        environnement = eclairer(rendu, scene);
+        reveiller();
+    }
+    canvas.addEventListener("webglcontextrestored", restaurer);
+
     return {
         avancer(etape) {
             voulue = MathUtils.clamp(etape, 0, etapes.length - 1);
@@ -263,6 +265,7 @@ export async function creerScene(
         redimensionner,
         detruire() {
             cancelAnimationFrame(image);
+            canvas.removeEventListener("webglcontextrestored", restaurer);
             libere();
         },
     };

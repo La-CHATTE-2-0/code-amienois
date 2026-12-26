@@ -22,6 +22,9 @@ export const VUES = {
     dessus: { angle: 270, elevation: 84, distance: 0.6, cible: [0, 0, 0.05], largeur: ENTIERE },
 } satisfies Record<string, Vue>;
 
+/** « Ensemble » resserré sur la coiffe. */
+export const VUE_BASSE: Vue = { ...VUES.ensemble, distance: 0.52, cible: [0, 0, 0.01] };
+
 export type NomVue = keyof typeof VUES;
 
 /** Vues des rubans, trop grands pour être cadrés d'après leur taille. */

@@ -7,7 +7,6 @@ import {
     MathUtils,
     Mesh,
     PerspectiveCamera,
-    PMREMGenerator,
     Quaternion,
     Raycaster,
     Scene,
@@ -16,13 +15,13 @@ import {
     WebGLRenderer,
 } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { Article } from "../../core/boutiques";
 import type { Composition } from "../../core/compositionFaluche";
 import { Bibliotheque } from "./bibliotheque";
 import { Coiffe } from "./coiffe";
+import { eclairer } from "./eclairage";
 import { Ecussons } from "./ecussons";
 import { Fabrique } from "./fabrique";
 import { pied } from "./formes";
@@ -40,6 +39,7 @@ import {
     placerCamera,
     type Vue,
     vueDuRuban,
+    VUE_BASSE,
     VUES,
 } from "./vues";
 
@@ -100,15 +100,7 @@ export async function creerScene(
     rendu.shadowMap.enabled = true;
     const scene = new Scene();
     const camera = new PerspectiveCamera(26, 1, 0.02, 6);
-    function eclairer() {
-        const pmrem = new PMREMGenerator(rendu);
-        const eclairage = pmrem.fromScene(new RoomEnvironment(), 0.03);
-        scene.environment = eclairage.texture;
-        pmrem.dispose();
-        return eclairage;
-    }
-    let environnement = eclairer();
-    scene.environmentIntensity = 0.55;
+    let environnement = eclairer(rendu, scene);
 
     // La lumière suit la caméra : ce qu'on regarde est toujours éclairé
     const lumiere = new DirectionalLight(0xfff1df, 2.4);
@@ -200,6 +192,8 @@ export async function creerScene(
         else trajet = { de: lireOrbite(camera, controles.target), a, avance: 0 };
         reveiller();
     }
+    /** Sur une image basse, celle du téléphone, on se passe du pied. */
+    const vueEnsemble = () => (canvas.clientHeight < 300 ? VUE_BASSE : VUES.ensemble);
     const cadrer = (vue: Vue) => rejoindre(orbiteDe(vue, camera));
 
     // On ne dessine que lorsque quelque chose bouge, pour ménager la batterie
@@ -267,7 +261,7 @@ export async function creerScene(
 
     /** Le navigateur a vidé puis rendu la mémoire graphique : three refait ses textures, pas l'éclairage. */
     function restaurer() {
-        environnement = eclairer();
+        environnement = eclairer(rendu, scene);
         reveiller();
     }
     canvas.addEventListener("webglcontextrestored", restaurer);
@@ -281,7 +275,7 @@ export async function creerScene(
         reveiller();
     }
     redimensionner();
-    placer(orbiteDe(VUES.ensemble, camera));
+    placer(orbiteDe(vueEnsemble(), camera));
 
     return {
         async composer(composition) {
@@ -308,7 +302,7 @@ export async function creerScene(
             reveiller();
             return { ...montage.ajustements, nouvelles, incomplet: bibliotheque.manquants.size > 0 };
         },
-        aller: (vue) => cadrer(VUES[vue]),
+        aller: (vue) => cadrer(vue === "ensemble" ? vueEnsemble() : VUES[vue]),
         montrer(cle) {
             const piece = pieces.get(cle);
             if (!piece) return;
