@@ -31,7 +31,7 @@
     "@vitest/coverage-v8": "^5.1.0",
     "@vue/test-utils": "^2.6.0",
     "happy-dom": "^21.0.4",
-    "sass": "^1.109.0",
+    "sass": "^2.3.0",
     "sharp": "^0.35.6",
     "svgo": "^4.1.0",
     "typescript": "^6.0.3",
